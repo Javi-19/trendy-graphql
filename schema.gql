@@ -11,6 +11,24 @@ type AuthPayload {
   user: User!
 }
 
+"""Cambio de correo."""
+input ChangeEmailInput {
+  """Contraseña actual."""
+  currentPassword: String!
+
+  """Nuevo correo, que no esté en uso."""
+  newEmail: String!
+}
+
+"""Cambio de contraseña."""
+input ChangePasswordInput {
+  """Contraseña actual."""
+  currentPassword: String!
+
+  """Nueva contraseña, distinta, de 8 a 12 caracteres."""
+  newPassword: String!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -26,6 +44,16 @@ input LoginInput {
 }
 
 type Mutation {
+  """
+  Cambia el correo. BAD_USER_INPUT si la contraseña es incorrecta; CONFLICT si el correo está en uso.
+  """
+  changeEmail(input: ChangeEmailInput!): User!
+
+  """
+  Cambia la contraseña. BAD_USER_INPUT si la actual es incorrecta o la nueva es igual.
+  """
+  changePassword(input: ChangePasswordInput!): Boolean!
+
   """Inicia sesión. UNAUTHENTICATED si las credenciales no son válidas."""
   login(input: LoginInput!): AuthPayload!
 
@@ -38,6 +66,9 @@ type Mutation {
   Crea una cuenta USER y devuelve su token. CONFLICT si el correo ya existe.
   """
   register(input: RegisterInput!): AuthPayload!
+
+  """Actualiza el propio perfil."""
+  updateMe(input: UpdateMeInput!): User!
 }
 
 """Datos públicos de un usuario."""
@@ -97,6 +128,23 @@ enum Role {
 
   """Usuario regular."""
   USER
+}
+
+"""Cambios del propio perfil."""
+input UpdateMeInput {
+  """Avatar «objeto:#COLOR». null vuelve al automático."""
+  avatar: String
+
+  """
+  Nombre de 2 a 100 caracteres. No se puede cambiar con la identidad verificada o en revisión.
+  """
+  fullName: String
+
+  """Presentación de hasta 300 caracteres."""
+  info: String
+
+  """URL http(s) o data URL JPEG/PNG/WebP. null quita la foto."""
+  photoUrl: String
 }
 
 """Perfil completo de una cuenta."""

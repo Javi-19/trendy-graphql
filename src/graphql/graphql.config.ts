@@ -3,7 +3,6 @@ import { ApolloDriverConfig } from '@nestjs/apollo';
 import { Request } from 'express';
 import { formatError } from '../common/errors/format-error';
 import { PublicUserType } from '../user/types/public-user.type';
-import { UserType } from '../user/types/user.type';
 
 /** Contexto disponible en cada operación GraphQL. */
 export interface GraphqlContext {
@@ -27,7 +26,7 @@ export const graphqlConfig: Omit<ApolloDriverConfig, 'driver'> = {
   autoSchemaFile: 'schema.gql',
   sortSchema: true,
   // Publica estos tipos aunque todavía ninguna operación los devuelva.
-  buildSchemaOptions: { orphanedTypes: [UserType, PublicUserType] },
+  buildSchemaOptions: { orphanedTypes: [PublicUserType] },
   path: '/graphql',
   context: ({ req }: GraphqlContext): GraphqlContext => ({ req }),
   // Apollo Sandbox e introspección quedan activos para poder revisar la API.
