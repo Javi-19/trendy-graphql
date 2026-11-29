@@ -7,6 +7,7 @@ import { typeOrmConfig } from './database/typeorm.config';
 import { graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
 import { PingResolver } from './ping.resolver';
+import { UserModule } from './user/user.module';
 
 /** Módulo raíz de la aplicación. */
 @Module({
@@ -20,6 +21,7 @@ import { PingResolver } from './ping.resolver';
       driver: ApolloDriver,
       ...graphqlConfig,
     }),
+    UserModule,
   ],
   controllers: [HealthController],
   providers: [PingResolver],
