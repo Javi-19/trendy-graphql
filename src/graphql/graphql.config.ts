@@ -1,6 +1,7 @@
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { ApolloDriverConfig } from '@nestjs/apollo';
 import { Request } from 'express';
+import { formatError } from '../common/errors/format-error';
 
 /** Contexto disponible en cada operación GraphQL. */
 export interface GraphqlContext {
@@ -26,6 +27,10 @@ export const graphqlConfig: Omit<ApolloDriverConfig, 'driver'> = {
   path: '/graphql',
   context: ({ req }: GraphqlContext): GraphqlContext => ({ req }),
   // Apollo Sandbox e introspección quedan activos para poder revisar la API.
+  formatError,
+  // Las excepciones HTTP las traduce formatError, no el transformador de Nest.
+  autoTransformHttpErrors: false,
+  includeStacktraceInErrorResponses: process.env.NODE_ENV !== 'production',
   playground: false,
   introspection: true,
   plugins: [sandboxPlugin()],
