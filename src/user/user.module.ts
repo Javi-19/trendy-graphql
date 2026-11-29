@@ -5,6 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { UserService } from './user.service';
 
 type ExpiresIn = NonNullable<JwtModuleOptions['signOptions']>['expiresIn'];
 
@@ -24,8 +25,14 @@ type ExpiresIn = NonNullable<JwtModuleOptions['signOptions']>['expiresIn'];
       }),
     }),
   ],
-  providers: [JwtStrategy],
+  providers: [JwtStrategy, UserService],
   // Otros módulos importan UserModule para poder usar @Auth().
-  exports: [TypeOrmModule, PassportModule, JwtModule, JwtStrategy],
+  exports: [
+    TypeOrmModule,
+    PassportModule,
+    JwtModule,
+    JwtStrategy,
+    UserService,
+  ],
 })
 export class UserModule {}

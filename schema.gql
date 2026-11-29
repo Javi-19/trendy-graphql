@@ -2,10 +2,38 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""Token de acceso y usuario autenticado."""
+type AuthPayload {
+  """JWT para el header Authorization: Bearer <token>."""
+  token: String!
+
+  """Usuario autenticado."""
+  user: User!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+"""Credenciales para iniciar sesión."""
+input LoginInput {
+  """Correo registrado."""
+  email: String!
+
+  """Contraseña de la cuenta."""
+  password: String!
+}
+
+type Mutation {
+  """Inicia sesión. UNAUTHENTICATED si las credenciales no son válidas."""
+  login(input: LoginInput!): AuthPayload!
+
+  """
+  Crea una cuenta USER y devuelve su token. CONFLICT si el correo ya existe.
+  """
+  register(input: RegisterInput!): AuthPayload!
+}
 
 """Datos públicos de un usuario."""
 type PublicUser {
@@ -40,6 +68,18 @@ type PublicUser {
 type Query {
   """Comprobación temporal del servidor."""
   ping: String!
+}
+
+"""Datos para crear una cuenta."""
+input RegisterInput {
+  """Correo único, de máximo 254 caracteres."""
+  email: String!
+
+  """Nombre completo, de 2 a 100 caracteres."""
+  fullName: String!
+
+  """Contraseña de 8 a 12 caracteres."""
+  password: String!
 }
 
 """Rol de un usuario."""

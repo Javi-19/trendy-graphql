@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
 import { typeOrmConfig } from './database/typeorm.config';
 import { graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
@@ -22,6 +23,7 @@ import { UserModule } from './user/user.module';
       ...graphqlConfig,
     }),
     UserModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [PingResolver],
