@@ -1,8 +1,12 @@
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { typeOrmConfig } from './database/typeorm.config';
+import { graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
+import { PingResolver } from './ping.resolver';
 
 /** Módulo raíz de la aplicación. */
 @Module({
@@ -12,7 +16,12 @@ import { HealthController } from './health.controller';
       inject: [ConfigService],
       useFactory: typeOrmConfig,
     }),
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      ...graphqlConfig,
+    }),
   ],
   controllers: [HealthController],
+  providers: [PingResolver],
 })
 export class AppModule {}
