@@ -2,7 +2,110 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Datos públicos de un usuario."""
+type PublicUser {
+  """Avatar elegido."""
+  avatar: String
+
+  """Miembro desde."""
+  createdAt: DateTime!
+
+  """Nombre completo."""
+  fullName: String!
+
+  """Identificador único."""
+  id: ID!
+
+  """Presentación."""
+  info: String
+
+  """Foto de perfil."""
+  photoUrl: String
+
+  """Promedio de calificaciones recibidas."""
+  ratingAverage: Float!
+
+  """Cantidad de reseñas recibidas."""
+  reviewsCount: Int!
+
+  """Estado de verificación."""
+  verificationStatus: VerificationStatus!
+}
+
 type Query {
   """Comprobación temporal del servidor."""
   ping: String!
+}
+
+"""Rol de un usuario."""
+enum Role {
+  """Superadmin: gestiona usuarios y todo el contenido."""
+  ADMIN
+
+  """Revisa verificaciones y publicaciones."""
+  MODERATOR
+
+  """Usuario regular."""
+  USER
+}
+
+"""Perfil completo de una cuenta."""
+type User {
+  """Avatar elegido."""
+  avatar: String
+
+  """Fecha de creación."""
+  createdAt: DateTime!
+
+  """Correo electrónico normalizado."""
+  email: String!
+
+  """Nombre completo."""
+  fullName: String!
+
+  """Identificador único."""
+  id: ID!
+
+  """Presentación."""
+  info: String
+
+  """Indica si la cuenta está activa."""
+  isActive: Boolean!
+
+  """Foto de perfil."""
+  photoUrl: String
+
+  """Promedio de calificaciones recibidas."""
+  ratingAverage: Float!
+
+  """Cantidad de reseñas recibidas."""
+  reviewsCount: Int!
+
+  """Roles asignados."""
+  role: [Role!]!
+
+  """Fecha de la última actualización."""
+  updatedAt: DateTime!
+
+  """Motivo del último rechazo de la verificación."""
+  verificationRejectionReason: String
+
+  """Cuándo se pidió la verificación."""
+  verificationRequestedAt: DateTime
+
+  """Estado de verificación."""
+  verificationStatus: VerificationStatus!
+}
+
+"""Estado de la verificación de identidad de un usuario."""
+enum VerificationStatus {
+  PENDING
+  REJECTED
+  UNVERIFIED
+  VERIFIED
 }
