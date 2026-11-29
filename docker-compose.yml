@@ -1,0 +1,25 @@
+# Base de datos para desarrollo local:  docker compose up -d
+name: trendy-graphql
+
+services:
+  db:
+    # La imagen de PostGIS solo se publica para amd64.
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trendy
+      POSTGRES_PASSWORD: trendy
+      POSTGRES_DB: trendy
+    ports:
+      - '5433:5432'
+    volumes:
+      - trendy-graphql-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U trendy -d trendy']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  trendy-graphql-db-data:

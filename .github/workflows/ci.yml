@@ -1,0 +1,71 @@
+# Lint, migraciones, pruebas con cobertura y compilación en cada push y PR.
+name: ci
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: trendy
+          POSTGRES_PASSWORD: trendy
+          POSTGRES_DB: trendy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U trendy -d trendy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://trendy:trendy@localhost:5432/trendy_test
+      DB_SSL: 'false'
+      JWT_SECRET: ci-test-secret
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Crear extensiones de PostgreSQL
+        run: psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS postgis' -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp"'
+      - run: npm ci
+      - run: npm run migration:run
+      - run: npm run lint
+      - run: npm run test:cov
+      - run: npm run test:e2e
+      - run: npm run build
+
+  deploy:
+    name: deploy
+    needs: [test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Llamar al Deploy Hook de Render
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::Falta el secret RENDER_DEPLOY_HOOK en el repositorio."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST "$DEPLOY_HOOK" > /dev/null
+          echo "Render aceptó el despliegue."
