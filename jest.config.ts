@@ -24,6 +24,12 @@ const config: Config = {
     '!src/**/*.module.ts',
     '!src/database/data-source.ts',
     '!src/seed/seed.ts',
+    // Se prueban contra la base de datos real (migraciones y seed en local y CI).
+    '!src/seed/seed-users.ts',
+    '!src/database/migrations/**',
+    // Declaraciones del schema GraphQL, sin lógica propia.
+    '!src/**/*.type.ts',
+    '!src/graphql/graphql.config.ts',
     'libs/**/*.(t|j)s',
     'apps/**/*.(t|j)s',
   ],
