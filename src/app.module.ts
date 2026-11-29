@@ -7,7 +7,6 @@ import { AuthModule } from './auth/auth.module';
 import { typeOrmConfig } from './database/typeorm.config';
 import { graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
-import { PingResolver } from './ping.resolver';
 import { UserModule } from './user/user.module';
 
 /** Módulo raíz de la aplicación. */
@@ -26,6 +25,5 @@ import { UserModule } from './user/user.module';
     AuthModule,
   ],
   controllers: [HealthController],
-  providers: [PingResolver],
 })
 export class AppModule {}

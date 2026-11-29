@@ -30,6 +30,11 @@ type Mutation {
   login(input: LoginInput!): AuthPayload!
 
   """
+  Cierra la sesión. Después del logout el token usado (y cualquier otro emitido antes) deja de servir.
+  """
+  logout: Boolean!
+
+  """
   Crea una cuenta USER y devuelve su token. CONFLICT si el correo ya existe.
   """
   register(input: RegisterInput!): AuthPayload!
@@ -66,8 +71,8 @@ type PublicUser {
 }
 
 type Query {
-  """Comprobación temporal del servidor."""
-  ping: String!
+  """Perfil del usuario autenticado."""
+  me: User!
 }
 
 """Datos para crear una cuenta."""

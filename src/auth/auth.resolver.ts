@@ -1,6 +1,10 @@
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { User } from '../user/entities/user.entity';
+import { UserType } from '../user/types/user.type';
 import { AuthResult } from '../user/interfaces/user-service.interfaces';
 import { UserService } from '../user/user.service';
+import { Auth } from './decorators/auth.decorator';
+import { CurrentUser } from './decorators/current-user.decorator';
 import { LoginInput } from './inputs/login.input';
 import { RegisterInput } from './inputs/register.input';
 import { AuthPayload } from './types/auth-payload.type';
@@ -24,5 +28,20 @@ export class AuthResolver {
   })
   login(@Args('input') input: LoginInput): Promise<AuthResult> {
     return this.userService.login(input);
+  }
+
+  @Query(() => UserType, { description: 'Perfil del usuario autenticado.' })
+  @Auth()
+  me(@CurrentUser() user: User): User {
+    return user;
+  }
+
+  @Mutation(() => Boolean, {
+    description:
+      'Cierra la sesión. Después del logout el token usado (y cualquier otro emitido antes) deja de servir.',
+  })
+  @Auth()
+  logout(@CurrentUser() user: User): Promise<boolean> {
+    return this.userService.logout(user);
   }
 }
