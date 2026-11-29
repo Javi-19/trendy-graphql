@@ -38,6 +38,20 @@ mutation Login($input: LoginInput!) {
 
 Variables: `{ "input": { "email": "admin@trendy.local", "password": "Admin1234" } }`
 
+## CI y despliegue
+
+`.github/workflows/ci.yml` corre en cada push y PR hacia `main` y `develop`. En un push a
+`main`, si las pruebas pasan, llama al Deploy Hook de Render.
+
+Configuración inicial (una sola vez):
+
+1. En Render: **New > Blueprint** y elegir este repositorio (usa `render.yaml`).
+2. En el servicio, copiar **Settings > Deploy Hook**.
+3. En GitHub: **Settings > Secrets and variables > Actions**, crear `RENDER_DEPLOY_HOOK`.
+4. En GitHub: proteger `main` y `develop` exigiendo el check `test`.
+
+URL desplegada: pendiente.
+
 ## Usuarios de prueba
 
 Son datos de demostración, creados por `npm run seed`.
