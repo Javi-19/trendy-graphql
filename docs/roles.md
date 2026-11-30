@@ -40,7 +40,7 @@ Permisos previstos en el plan. Marcar como implementado en cada commit.
 | Operación | Invitado | USER | MODERATOR | ADMIN | Estado |
 | --- | :-: | :-: | :-: | :-: | --- |
 | `users`, `user` | No | Sí | Sí | Sí | Implementado (B1) |
-| `adminUsers`, `adminUser` | No | No | Sí | Sí | Pendiente |
+| `adminUsers`, `adminUser` | No | No | Sí | Sí | Implementado (B2) |
 | `createUser`, `updateUser`, `changeUserRoles` | No | No | No | Sí | Pendiente |
 | `deleteUser`, `setUserActive` | No | No | No | Sí | Pendiente |
 | `products`, `product`, `myProducts`, `createProduct` | No | Sí | Sí | Sí | Pendiente |

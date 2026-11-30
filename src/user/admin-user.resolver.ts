@@ -1,0 +1,38 @@
+import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Auth } from '../auth/decorators/auth.decorator';
+import { IdArgs } from '../common/args/id.args';
+import { IPaginated } from '../common/types/paginated.type';
+import { AdminUsersArgs } from './args/admin-users.args';
+import { User } from './entities/user.entity';
+import { ValidRoles } from './enums/valid-roles.enum';
+import { PaginatedUsersType } from './types/paginated-users.type';
+import { UserType } from './types/user.type';
+import { UserService } from './user.service';
+
+/**
+ * Administración de usuarios. Las consultas son para ADMIN (superadmin) y
+ * MODERATOR; los cambios, solo para ADMIN. `@Auth()` va en cada método para
+ * que cada operación declare sus roles.
+ */
+@Resolver(() => UserType)
+export class AdminUserResolver {
+  constructor(private readonly userService: UserService) {}
+
+  @Query(() => PaginatedUsersType, {
+    description:
+      'Lista paginada de todas las cuentas con su perfil completo (correo, roles, estado). Filtra por rol, estado activo, verificación y texto en el correo o el nombre. Solo ADMIN y MODERATOR.',
+  })
+  @Auth(ValidRoles.ADMIN, ValidRoles.MODERATOR)
+  adminUsers(@Args() args: AdminUsersArgs): Promise<IPaginated<User>> {
+    return this.userService.findAll(args);
+  }
+
+  @Query(() => UserType, {
+    description:
+      'Perfil completo de cualquier cuenta, incluso desactivada. NOT_FOUND si no existe. Solo ADMIN y MODERATOR.',
+  })
+  @Auth(ValidRoles.ADMIN, ValidRoles.MODERATOR)
+  adminUser(@Args() { id }: IdArgs): Promise<User> {
+    return this.userService.findOneAdmin(id);
+  }
+}

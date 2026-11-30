@@ -86,6 +86,21 @@ type PaginatedPublicUsers {
   total: Int!
 }
 
+"""Página de usuarios con su perfil completo (administración)."""
+type PaginatedUsers {
+  """Elementos de la página."""
+  items: [User!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
 """Datos públicos de un usuario."""
 type PublicUser {
   """Avatar elegido."""
@@ -117,6 +132,39 @@ type PublicUser {
 }
 
 type Query {
+  """
+  Perfil completo de cualquier cuenta, incluso desactivada. NOT_FOUND si no existe. Solo ADMIN y MODERATOR.
+  """
+  adminUser(
+    """Identificador (UUID)."""
+    id: ID!
+  ): User!
+
+  """
+  Lista paginada de todas las cuentas con su perfil completo (correo, roles, estado). Filtra por rol, estado activo, verificación y texto en el correo o el nombre. Solo ADMIN y MODERATOR.
+  """
+  adminUsers(
+    """true: solo cuentas activas; false: solo desactivadas."""
+    isActive: Boolean
+
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo usuarios que tienen este rol."""
+    role: Role
+
+    """
+    Texto que debe aparecer en el correo o en el nombre (máximo 100 caracteres).
+    """
+    search: String
+
+    """Solo usuarios con este estado de verificación."""
+    verificationStatus: VerificationStatus
+  ): PaginatedUsers!
+
   """Perfil del usuario autenticado."""
   me: User!
 

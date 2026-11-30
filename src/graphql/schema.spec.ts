@@ -5,10 +5,11 @@ import {
 } from '@nestjs/graphql';
 import { GraphQLObjectType, GraphQLSchema } from 'graphql';
 import { AuthResolver } from '../auth/auth.resolver';
+import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
 
 /** Resolvers que forman el schema. Agregar aquí cada resolver nuevo. */
-const RESOLVERS = [AuthResolver, UserResolver];
+const RESOLVERS = [AuthResolver, UserResolver, AdminUserResolver];
 
 /**
  * Construye el schema code-first igual que lo hace Apollo al arrancar, sin
@@ -46,6 +47,21 @@ describe('Schema GraphQL', () => {
     ]) {
       expect(fields).not.toContain(hidden);
     }
+  });
+
+  it('expone las consultas administrativas', () => {
+    expect(fieldsOf(schema.getQueryType())).toEqual(
+      expect.arrayContaining(['adminUsers', 'adminUser']),
+    );
+    const adminUsers = schema.getQueryType()?.getFields().adminUsers;
+    expect(adminUsers?.args.map((arg) => arg.name).sort()).toEqual([
+      'isActive',
+      'limit',
+      'page',
+      'role',
+      'search',
+      'verificationStatus',
+    ]);
   });
 
   it('users recibe paginación y búsqueda', () => {
