@@ -510,6 +510,56 @@ describe('UserService', () => {
     });
   });
 
+  describe('public queries', () => {
+    it('findAllPublic lista solo cuentas activas y busca solo por nombre', async () => {
+      // Act
+      const result = await service.findAllPublic({
+        page: 1,
+        limit: 20,
+        skip: 0,
+        search: 'ana',
+      });
+
+      // Assert
+      expect(qb.andWhere).toHaveBeenCalledWith('user.isActive = :isActive', {
+        isActive: true,
+      });
+      expect(qb.andWhere).toHaveBeenCalledWith('user.fullName ILIKE :term', {
+        term: '%ana%',
+      });
+      expect(qb.andWhere).not.toHaveBeenCalledWith(
+        '(user.email ILIKE :term OR user.fullName ILIKE :term)',
+        expect.anything(),
+      );
+      expect(result).toMatchObject({ total: 1, page: 1, limit: 20 });
+    });
+
+    it('findPublicProfile devuelve una cuenta activa', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(makeUser());
+
+      // Act
+      const result = await service.findPublicProfile('user-1');
+
+      // Assert
+      expect(userRepository.findOneBy).toHaveBeenCalledWith({
+        id: 'user-1',
+        isActive: true,
+      });
+      expect(result.id).toBe('user-1');
+    });
+
+    it('findPublicProfile responde NOT_FOUND si no existe o está inactiva', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(null);
+
+      // Act & Assert
+      await expect(service.findPublicProfile('x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('admin queries', () => {
     it('findAll aplica filtros, busqueda escapada y paginacion', async () => {
       // Arrange

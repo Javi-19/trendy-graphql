@@ -25,6 +25,7 @@ import {
   ChangePasswordData,
   LoginData,
   PageData,
+  PublicUserFilters,
   RegisterData,
   UpdateProfileData,
   UserFilters,
@@ -298,8 +299,16 @@ export class UserService {
     query: UserFilters,
     sort: UserSort = { by: 'createdAt', direction: 'DESC' },
   ): Promise<IPaginated<User>> {
-    const { page, limit, skip, role, isActive, verificationStatus, search } =
-      query;
+    const {
+      page,
+      limit,
+      skip,
+      role,
+      isActive,
+      verificationStatus,
+      search,
+      searchNameOnly,
+    } = query;
 
     const qb = this.userRepository
       .createQueryBuilder('user')
@@ -313,6 +322,7 @@ export class UserService {
         'user.verificationRequestedAt',
         'user.verificationRejectionReason',
         'user.photoUrl',
+        'user.avatar',
         'user.isActive',
         'user.ratingAverage',
         'user.reviewsCount',
@@ -337,9 +347,12 @@ export class UserService {
     if (search) {
       // Escapa los comodines de LIKE para que se busquen como texto literal.
       const term = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-      qb.andWhere('(user.email ILIKE :term OR user.fullName ILIKE :term)', {
-        term,
-      });
+      qb.andWhere(
+        searchNameOnly
+          ? 'user.fullName ILIKE :term'
+          : '(user.email ILIKE :term OR user.fullName ILIKE :term)',
+        { term },
+      );
     }
 
     if (sort.nulls) {
@@ -351,6 +364,32 @@ export class UserService {
     const [users, total] = await qb.skip(skip).take(limit).getManyAndCount();
 
     return { items: users, total, page, limit };
+  }
+
+  /**
+   * Lista pública: solo cuentas activas y búsqueda solo por nombre, para que
+   * nadie pueda averiguar el correo de otra persona probando búsquedas.
+   */
+  findAllPublic(query: PublicUserFilters): Promise<IPaginated<User>> {
+    return this.findAll({
+      page: query.page,
+      limit: query.limit,
+      skip: query.skip,
+      search: query.search,
+      isActive: true,
+      searchNameOnly: true,
+    });
+  }
+
+  /** Perfil público de una cuenta activa. NOT_FOUND si no existe o está inactiva. */
+  async findPublicProfile(id: string): Promise<User> {
+    const user = await this.userRepository.findOneBy({ id, isActive: true });
+
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+
+    return user;
   }
 
   findOneAdmin(id: string): Promise<User> {

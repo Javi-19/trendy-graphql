@@ -50,6 +50,13 @@ export interface UserFilters extends PageData {
   isActive?: boolean;
   verificationStatus?: VerificationStatus;
   search?: string;
+  /** Busca solo en el nombre; por defecto busca en el nombre y el correo. */
+  searchNameOnly?: boolean;
+}
+
+/** Filtros de la lista pública de usuarios. */
+export interface PublicUserFilters extends PageData {
+  search?: string;
 }
 
 export interface UserSort {

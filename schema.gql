@@ -71,6 +71,21 @@ type Mutation {
   updateMe(input: UpdateMeInput!): User!
 }
 
+"""Página de usuarios con sus datos públicos."""
+type PaginatedPublicUsers {
+  """Elementos de la página."""
+  items: [PublicUser!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
 """Datos públicos de un usuario."""
 type PublicUser {
   """Avatar elegido."""
@@ -104,6 +119,30 @@ type PublicUser {
 type Query {
   """Perfil del usuario autenticado."""
   me: User!
+
+  """
+  Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.
+  """
+  user(
+    """Identificador (UUID)."""
+    id: ID!
+  ): PublicUser!
+
+  """
+  Lista paginada de usuarios activos con sus datos públicos (sin correo ni roles). Busca solo por nombre.
+  """
+  users(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """
+    Texto que debe aparecer en el nombre (máximo 100 caracteres). No busca por correo.
+    """
+    search: String
+  ): PaginatedPublicUsers!
 }
 
 """Datos para crear una cuenta."""
@@ -201,4 +240,4 @@ enum VerificationStatus {
   REJECTED
   UNVERIFIED
   VERIFIED
-}
+}
