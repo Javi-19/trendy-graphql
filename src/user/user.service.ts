@@ -429,7 +429,11 @@ export class UserService {
     return this.getUserOrFail(id);
   }
 
-  async adminUpdate(id: string, dto: AdminUpdateData): Promise<User> {
+  async adminUpdate(id: string, data: AdminUpdateData): Promise<User> {
+    // Los campos opcionales ausentes llegan como undefined: se descartan.
+    const dto: AdminUpdateData = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    );
     const userToUpdate = await this.preloadUser(id, dto);
 
     if (!userToUpdate) {
@@ -449,7 +453,9 @@ export class UserService {
     roles: ValidRoles[],
   ): Promise<User> {
     if (admin.id === id && !roles.includes(ValidRoles.ADMIN)) {
-      throw new ForbiddenException('You cannot remove your own admin role');
+      throw new ForbiddenException(
+        'No puedes quitarte tu propio rol de ADMIN; pídele a otro ADMIN que lo haga',
+      );
     }
 
     const user = await this.getUserOrFail(id);

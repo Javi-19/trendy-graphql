@@ -2,6 +2,23 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""Cambios del superadmin sobre otra cuenta."""
+input AdminUpdateUserInput {
+  """Nuevo correo, único, de máximo 254 caracteres."""
+  email: String
+
+  """
+  Nombre de 2 a 100 caracteres. No se puede cambiar con la identidad verificada o en revisión.
+  """
+  fullName: String
+
+  """Presentación de hasta 300 caracteres."""
+  info: String
+
+  """URL http(s) o data URL JPEG/PNG/WebP. null quita la foto."""
+  photoUrl: String
+}
+
 """Token de acceso y usuario autenticado."""
 type AuthPayload {
   """JWT para el header Authorization: Bearer <token>."""
@@ -70,6 +87,17 @@ type Mutation {
   changePassword(input: ChangePasswordInput!): Boolean!
 
   """
+  Reemplaza los roles de una cuenta. FORBIDDEN si el ADMIN intenta quitarse su propio rol de ADMIN. Solo ADMIN.
+  """
+  changeUserRoles(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Roles que reemplazan a los actuales: al menos uno y sin repetir."""
+    roles: [Role!]!
+  ): User!
+
+  """
   Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
   """
   createUser(input: CreateUserInput!): User!
@@ -89,6 +117,17 @@ type Mutation {
 
   """Actualiza el propio perfil."""
   updateMe(input: UpdateMeInput!): User!
+
+  """
+  Edita el nombre, la presentación, la foto o el correo de una cuenta. NOT_FOUND si no existe; CONFLICT si el correo está en uso. Solo ADMIN.
+  """
+  updateUser(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: AdminUpdateUserInput!
+  ): User!
 }
 
 """Página de usuarios con sus datos públicos."""

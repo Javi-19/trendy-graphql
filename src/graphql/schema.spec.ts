@@ -3,7 +3,11 @@ import {
   GraphQLSchemaBuilderModule,
   GraphQLSchemaFactory,
 } from '@nestjs/graphql';
-import { GraphQLObjectType, GraphQLSchema } from 'graphql';
+import {
+  GraphQLInputObjectType,
+  GraphQLObjectType,
+  GraphQLSchema,
+} from 'graphql';
 import { AuthResolver } from '../auth/auth.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
@@ -67,6 +71,18 @@ describe('Schema GraphQL', () => {
   it('expone createUser solo como mutation con CreateUserInput', () => {
     const createUser = schema.getMutationType()?.getFields().createUser;
     expect(createUser?.args[0]?.type.toString()).toBe('CreateUserInput!');
+  });
+
+  it('AdminUpdateUserInput no permite editar roles, estado ni contraseña', () => {
+    const input = schema.getType(
+      'AdminUpdateUserInput',
+    ) as GraphQLInputObjectType;
+    expect(Object.keys(input.getFields()).sort()).toEqual([
+      'email',
+      'fullName',
+      'info',
+      'photoUrl',
+    ]);
   });
 
   it('users recibe paginación y búsqueda', () => {

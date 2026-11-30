@@ -678,6 +678,31 @@ describe('UserService', () => {
       expect(inactive.isActive).toBe(false);
     });
 
+    it('adminUpdate descarta los campos que no se enviaron', async () => {
+      // Act
+      await service.adminUpdate('user-1', {
+        fullName: 'Nuevo Nombre',
+        email: undefined,
+        info: undefined,
+      });
+
+      // Assert
+      expect(userRepository.preload).toHaveBeenCalledWith({
+        id: 'user-1',
+        fullName: 'Nuevo Nombre',
+      });
+    });
+
+    it('adminUpdate responde CONFLICT si el correo ya está en uso', async () => {
+      // Arrange
+      userRepository.save.mockRejectedValue({ code: '23505' });
+
+      // Act & Assert
+      await expect(
+        service.adminUpdate('user-1', { email: 'otro@example.com' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it('adminUpdate devuelve 404 si preload no encuentra el usuario', async () => {
       // Arrange
       userRepository.preload.mockResolvedValue(null);

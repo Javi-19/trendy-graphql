@@ -2,6 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { AdminUsersArgs } from './args/admin-users.args';
 import { AdminUserResolver } from './admin-user.resolver';
+import { User } from './entities/user.entity';
 import { ValidRoles } from './enums/valid-roles.enum';
 import { VerificationStatus } from './enums/verification-status';
 import { UserService } from './user.service';
@@ -11,6 +12,8 @@ describe('AdminUserResolver', () => {
     findAll: jest.fn(),
     findOneAdmin: jest.fn(),
     createByAdmin: jest.fn(),
+    adminUpdate: jest.fn(),
+    changeRoles: jest.fn(),
   };
   const resolver = new AdminUserResolver(userService as unknown as UserService);
   const reflector = new Reflector();
@@ -44,14 +47,34 @@ describe('AdminUserResolver', () => {
     expect(userService.createByAdmin).toHaveBeenCalledWith(input);
   });
 
-  it('createUser exige ADMIN', () => {
-    expect(
-      reflector.get<ValidRoles[]>(
-        ROLES_KEY,
-        AdminUserResolver.prototype.createUser,
-      ),
-    ).toEqual([ValidRoles.ADMIN]);
+  it('updateUser edita la cuenta indicada', () => {
+    const input = { fullName: 'Nuevo Nombre', email: 'nuevo@example.com' };
+    void resolver.updateUser({ id: 'user-2', input });
+    expect(userService.adminUpdate).toHaveBeenCalledWith('user-2', input);
   });
+
+  it('changeUserRoles pasa el ADMIN actual para que no se quite su rol', () => {
+    const admin = { id: 'admin-1' } as User;
+    void resolver.changeUserRoles(admin, {
+      id: 'user-2',
+      roles: [ValidRoles.MODERATOR],
+    });
+    expect(userService.changeRoles).toHaveBeenCalledWith(admin, 'user-2', [
+      ValidRoles.MODERATOR,
+    ]);
+  });
+
+  it.each(['createUser', 'updateUser', 'changeUserRoles'] as const)(
+    '%s exige ADMIN',
+    (method) => {
+      expect(
+        reflector.get<ValidRoles[]>(
+          ROLES_KEY,
+          AdminUserResolver.prototype[method],
+        ),
+      ).toEqual([ValidRoles.ADMIN]);
+    },
+  );
 
   it.each(['adminUsers', 'adminUser'] as const)(
     '%s exige ADMIN o MODERATOR',
