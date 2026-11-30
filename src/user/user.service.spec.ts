@@ -510,6 +510,61 @@ describe('UserService', () => {
     });
   });
 
+  describe('createByAdmin', () => {
+    const data = {
+      email: '  Mod@Example.com ',
+      password: 'Password1',
+      fullName: ' Nuevo Mod ',
+      roles: [ValidRoles.MODERATOR, ValidRoles.MODERATOR],
+    };
+
+    it('crea la cuenta con los roles, el correo normalizado y la contraseña hasheada', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(
+        makeUser({ email: 'mod@example.com', role: [ValidRoles.MODERATOR] }),
+      );
+
+      // Act
+      const result = await service.createByAdmin(data);
+
+      // Assert
+      const created = userRepository.create.mock.calls[0][0];
+      expect(created).toMatchObject({
+        email: 'mod@example.com',
+        fullName: 'Nuevo Mod',
+        role: [ValidRoles.MODERATOR],
+        isActive: true,
+        verificationStatus: VerificationStatus.UNVERIFIED,
+      });
+      expect(created.password).not.toBe('Password1');
+      await expect(bcrypt.compare('Password1', created.password)).resolves.toBe(
+        true,
+      );
+      expect(result.role).toEqual([ValidRoles.MODERATOR]);
+    });
+
+    it('responde CONFLICT si el correo ya existe', async () => {
+      // Arrange
+      userRepository.exists.mockResolvedValue(true);
+
+      // Act & Assert
+      await expect(service.createByAdmin(data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('responde CONFLICT si la base rechaza el correo duplicado (23505)', async () => {
+      // Arrange
+      userRepository.save.mockRejectedValue({ code: '23505' });
+
+      // Act & Assert
+      await expect(service.createByAdmin(data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+  });
+
   describe('public queries', () => {
     it('findAllPublic lista solo cuentas activas y busca solo por nombre', async () => {
       // Act

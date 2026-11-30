@@ -29,6 +29,21 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+"""Datos para que el superadmin cree una cuenta."""
+input CreateUserInput {
+  """Correo único, de máximo 254 caracteres."""
+  email: String!
+
+  """Nombre completo, de 2 a 100 caracteres."""
+  fullName: String!
+
+  """Contraseña de 8 a 12 caracteres."""
+  password: String!
+
+  """Roles de la cuenta: al menos uno y sin repetir."""
+  roles: [Role!]!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -53,6 +68,11 @@ type Mutation {
   Cambia la contraseña. BAD_USER_INPUT si la actual es incorrecta o la nueva es igual.
   """
   changePassword(input: ChangePasswordInput!): Boolean!
+
+  """
+  Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
+  """
+  createUser(input: CreateUserInput!): User!
 
   """Inicia sesión. UNAUTHENTICATED si las credenciales no son válidas."""
   login(input: LoginInput!): AuthPayload!

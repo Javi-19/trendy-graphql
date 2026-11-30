@@ -1,10 +1,11 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { IdArgs } from '../common/args/id.args';
 import { IPaginated } from '../common/types/paginated.type';
 import { AdminUsersArgs } from './args/admin-users.args';
 import { User } from './entities/user.entity';
 import { ValidRoles } from './enums/valid-roles.enum';
+import { CreateUserInput } from './inputs/create-user.input';
 import { PaginatedUsersType } from './types/paginated-users.type';
 import { UserType } from './types/user.type';
 import { UserService } from './user.service';
@@ -34,5 +35,14 @@ export class AdminUserResolver {
   @Auth(ValidRoles.ADMIN, ValidRoles.MODERATOR)
   adminUser(@Args() { id }: IdArgs): Promise<User> {
     return this.userService.findOneAdmin(id);
+  }
+
+  @Mutation(() => UserType, {
+    description:
+      'Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.',
+  })
+  @Auth(ValidRoles.ADMIN)
+  createUser(@Args('input') input: CreateUserInput): Promise<User> {
+    return this.userService.createByAdmin(input);
   }
 }

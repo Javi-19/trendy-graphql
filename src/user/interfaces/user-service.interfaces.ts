@@ -12,6 +12,11 @@ export interface RegisterData {
   fullName: string;
 }
 
+/** Cuenta creada por el superadmin, con sus roles. */
+export interface CreateUserData extends RegisterData {
+  roles: ValidRoles[];
+}
+
 export interface LoginData {
   email: string;
   password: string;

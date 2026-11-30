@@ -23,6 +23,7 @@ import {
   AuthResult,
   ChangeEmailData,
   ChangePasswordData,
+  CreateUserData,
   LoginData,
   PageData,
   PublicUserFilters,
@@ -390,6 +391,38 @@ export class UserService {
     }
 
     return user;
+  }
+
+  /**
+   * El superadmin crea una cuenta con los roles que elija. No existía en REST.
+   *
+   * - Correo ya registrado → CONFLICT, sin crear un segundo registro.
+   * - La cuenta queda activa y sin verificar; no se devuelve token: la
+   *   persona inicia sesión con su contraseña.
+   */
+  async createByAdmin(data: CreateUserData): Promise<User> {
+    const email = data.email.toLowerCase().trim();
+
+    if (await this.userRepository.exists({ where: { email } })) {
+      throw new ConflictException('Email is already in use');
+    }
+
+    try {
+      const user = this.userRepository.create({
+        email,
+        fullName: data.fullName.trim(),
+        password: await this.encryptPassword(data.password),
+        role: [...new Set(data.roles)],
+        isActive: true,
+        verificationStatus: VerificationStatus.UNVERIFIED,
+      });
+
+      const saved = await this.userRepository.save(user);
+      return await this.getUserOrFail(saved.id);
+    } catch (error) {
+      // Dos altas simultáneas con el mismo correo: la restricción UNIQUE → 409.
+      this.handleException(error, 'Email is already in use');
+    }
   }
 
   findOneAdmin(id: string): Promise<User> {

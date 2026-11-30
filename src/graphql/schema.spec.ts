@@ -64,6 +64,11 @@ describe('Schema GraphQL', () => {
     ]);
   });
 
+  it('expone createUser solo como mutation con CreateUserInput', () => {
+    const createUser = schema.getMutationType()?.getFields().createUser;
+    expect(createUser?.args[0]?.type.toString()).toBe('CreateUserInput!');
+  });
+
   it('users recibe paginación y búsqueda', () => {
     const users = schema.getQueryType()?.getFields().users;
     expect(users?.args.map((arg) => arg.name).sort()).toEqual([
