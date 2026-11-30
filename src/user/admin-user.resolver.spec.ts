@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { AdminUsersArgs } from './args/admin-users.args';
@@ -14,6 +15,8 @@ describe('AdminUserResolver', () => {
     createByAdmin: jest.fn(),
     adminUpdate: jest.fn(),
     changeRoles: jest.fn(),
+    setActiveStatus: jest.fn(),
+    remove: jest.fn(),
   };
   const resolver = new AdminUserResolver(userService as unknown as UserService);
   const reflector = new Reflector();
@@ -64,17 +67,46 @@ describe('AdminUserResolver', () => {
     ]);
   });
 
-  it.each(['createUser', 'updateUser', 'changeUserRoles'] as const)(
-    '%s exige ADMIN',
-    (method) => {
-      expect(
-        reflector.get<ValidRoles[]>(
-          ROLES_KEY,
-          AdminUserResolver.prototype[method],
-        ),
-      ).toEqual([ValidRoles.ADMIN]);
-    },
-  );
+  it('setUserActive pasa el ADMIN actual, el id y el estado', () => {
+    const admin = { id: 'admin-1' } as User;
+    void resolver.setUserActive(admin, { id: 'user-2', isActive: false });
+    expect(userService.setActiveStatus).toHaveBeenCalledWith(
+      admin,
+      'user-2',
+      false,
+    );
+  });
+
+  it('deleteUser hace el borrado lógico y devuelve true', async () => {
+    const admin = { id: 'admin-1' } as User;
+    userService.remove.mockResolvedValue({ id: 'user-2', isActive: false });
+    await expect(resolver.deleteUser(admin, { id: 'user-2' })).resolves.toBe(
+      true,
+    );
+    expect(userService.remove).toHaveBeenCalledWith(admin, 'user-2');
+  });
+
+  it('deleteUser propaga NOT_FOUND del servicio', async () => {
+    userService.remove.mockRejectedValue(new NotFoundException());
+    await expect(
+      resolver.deleteUser({ id: 'admin-1' } as User, { id: 'x' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it.each([
+    'createUser',
+    'updateUser',
+    'changeUserRoles',
+    'setUserActive',
+    'deleteUser',
+  ] as const)('%s exige ADMIN', (method) => {
+    expect(
+      reflector.get<ValidRoles[]>(
+        ROLES_KEY,
+        AdminUserResolver.prototype[method],
+      ),
+    ).toEqual([ValidRoles.ADMIN]);
+  });
 
   it.each(['adminUsers', 'adminUser'] as const)(
     '%s exige ADMIN o MODERATOR',

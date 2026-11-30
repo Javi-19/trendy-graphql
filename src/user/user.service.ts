@@ -474,7 +474,9 @@ export class UserService {
     isActive: boolean,
   ): Promise<User> {
     if (admin.id === id && !isActive) {
-      throw new ForbiddenException('You cannot deactivate your own account');
+      throw new ForbiddenException(
+        'No puedes desactivar ni eliminar tu propia cuenta',
+      );
     }
 
     const user = await this.getUserOrFail(id);

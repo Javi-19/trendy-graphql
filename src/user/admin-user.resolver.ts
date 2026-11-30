@@ -5,6 +5,7 @@ import { IdArgs } from '../common/args/id.args';
 import { IPaginated } from '../common/types/paginated.type';
 import { AdminUsersArgs } from './args/admin-users.args';
 import { ChangeUserRolesArgs } from './args/change-user-roles.args';
+import { SetUserActiveArgs } from './args/set-user-active.args';
 import { UpdateUserArgs } from './args/update-user.args';
 import { User } from './entities/user.entity';
 import { ValidRoles } from './enums/valid-roles.enum';
@@ -68,5 +69,30 @@ export class AdminUserResolver {
     @Args() { id, roles }: ChangeUserRolesArgs,
   ): Promise<User> {
     return this.userService.changeRoles(admin, id, roles);
+  }
+
+  @Mutation(() => UserType, {
+    description:
+      'Activa o desactiva una cuenta. Desactivarla invalida todos sus tokens. FORBIDDEN si el ADMIN se desactiva a sí mismo. Solo ADMIN.',
+  })
+  @Auth(ValidRoles.ADMIN)
+  setUserActive(
+    @CurrentUser() admin: User,
+    @Args() { id, isActive }: SetUserActiveArgs,
+  ): Promise<User> {
+    return this.userService.setActiveStatus(admin, id, isActive);
+  }
+
+  @Mutation(() => Boolean, {
+    description:
+      'Elimina una cuenta de forma lógica: queda desactivada y sus productos, transacciones y reseñas se conservan. NOT_FOUND si no existe; FORBIDDEN si el ADMIN se elimina a sí mismo. Solo ADMIN.',
+  })
+  @Auth(ValidRoles.ADMIN)
+  async deleteUser(
+    @CurrentUser() admin: User,
+    @Args() { id }: IdArgs,
+  ): Promise<boolean> {
+    await this.userService.remove(admin, id);
+    return true;
   }
 }

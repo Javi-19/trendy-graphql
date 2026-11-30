@@ -102,6 +102,14 @@ type Mutation {
   """
   createUser(input: CreateUserInput!): User!
 
+  """
+  Elimina una cuenta de forma lógica: queda desactivada y sus productos, transacciones y reseñas se conservan. NOT_FOUND si no existe; FORBIDDEN si el ADMIN se elimina a sí mismo. Solo ADMIN.
+  """
+  deleteUser(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
+
   """Inicia sesión. UNAUTHENTICATED si las credenciales no son válidas."""
   login(input: LoginInput!): AuthPayload!
 
@@ -114,6 +122,17 @@ type Mutation {
   Crea una cuenta USER y devuelve su token. CONFLICT si el correo ya existe.
   """
   register(input: RegisterInput!): AuthPayload!
+
+  """
+  Activa o desactiva una cuenta. Desactivarla invalida todos sus tokens. FORBIDDEN si el ADMIN se desactiva a sí mismo. Solo ADMIN.
+  """
+  setUserActive(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """true reactiva la cuenta; false la desactiva."""
+    isActive: Boolean!
+  ): User!
 
   """Actualiza el propio perfil."""
   updateMe(input: UpdateMeInput!): User!

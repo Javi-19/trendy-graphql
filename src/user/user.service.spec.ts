@@ -724,6 +724,10 @@ describe('UserService', () => {
       await expect(
         service.setActiveStatus(admin, admin.id, false),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.remove(admin, admin.id)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(userRepository.save).not.toHaveBeenCalled();
     });
 
     it('HU-20 · desactivar sube tokenVersion y conserva los datos; reactivar no la cambia', async () => {
