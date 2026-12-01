@@ -2,7 +2,6 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ApolloDriverConfig } from '@nestjs/apollo';
 import { Request } from 'express';
 import { formatError } from '../common/errors/format-error';
-import { ProductType } from '../product/types/product.type';
 
 /** Contexto disponible en cada operación GraphQL. */
 export interface GraphqlContext {
@@ -25,8 +24,6 @@ function sandboxPlugin(): ApolloPlugin {
 export const graphqlConfig: Omit<ApolloDriverConfig, 'driver'> = {
   autoSchemaFile: 'schema.gql',
   sortSchema: true,
-  // Publica Product mientras ninguna query lo devuelve; se quita en B8.
-  buildSchemaOptions: { orphanedTypes: [ProductType] },
   path: '/graphql',
   context: ({ req }: GraphqlContext): GraphqlContext => ({ req }),
   // Apollo Sandbox e introspección quedan activos para poder revisar la API.

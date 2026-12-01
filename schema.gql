@@ -158,6 +158,33 @@ type Mutation {
   ): User!
 }
 
+"""Punto y radio para buscar productos cercanos."""
+input NearInput {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+
+  """Radio en kilómetros, de 0.1 a 50."""
+  radius: Float! = 5
+}
+
+"""Página de productos."""
+type PaginatedProducts {
+  """Elementos de la página."""
+  items: [Product!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
 """Página de usuarios con sus datos públicos."""
 type PaginatedPublicUsers {
   """Elementos de la página."""
@@ -205,6 +232,9 @@ type Product {
   """Descripción del producto."""
   description: String!
 
+  """Distancia en kilómetros; solo si se buscó con near."""
+  distanceKm: Float
+
   """Peso estimado en kilogramos, para el impacto ambiental."""
   estimatedWeightKg: Float
 
@@ -249,6 +279,24 @@ enum ProductCondition {
 
   """Usado, con señales de uso."""
   USED
+}
+
+"""Orden del catálogo de productos."""
+enum ProductSort {
+  """Más cercanos primero; requiere near."""
+  DISTANCE
+
+  """Más favoritos y visitas primero."""
+  POPULAR
+
+  """Precio de menor a mayor."""
+  PRICE_ASC
+
+  """Precio de mayor a menor."""
+  PRICE_DESC
+
+  """Más recientes primero (por defecto)."""
+  RECENT
 }
 
 """Estado de la publicación."""
@@ -332,6 +380,60 @@ type Query {
 
   """Perfil del usuario autenticado."""
   me: User!
+
+  """
+  Mis publicaciones en cualquier estado, incluidas las retiradas, de la más reciente a la más antigua.
+  """
+  myProducts(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
+
+  """
+  Detalle de un producto publicado; suma una visita. NOT_FOUND si no existe o fue retirado.
+  """
+  product(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Product!
+
+  """
+  Catálogo de productos disponibles, con filtros por texto, barrio, categoría, condición y precio, búsqueda por cercanía (near), orden y paginación.
+  """
+  products(
+    """Solo de esta categoría."""
+    category: String
+
+    """Solo con este estado físico."""
+    condition: ProductCondition
+
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Precio máximo; debe ser mayor o igual que minPrice."""
+    maxPrice: Int
+
+    """Precio mínimo."""
+    minPrice: Int
+
+    """Solo productos dentro del radio; agrega distanceKm a cada resultado."""
+    near: NearInput
+
+    """Solo de este barrio."""
+    neighborhoodId: String
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Texto que debe aparecer en el título o la descripción."""
+    search: String
+
+    """Orden de los resultados; DISTANCE requiere near."""
+    sort: ProductSort! = RECENT
+  ): PaginatedProducts!
 
   """
   Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.

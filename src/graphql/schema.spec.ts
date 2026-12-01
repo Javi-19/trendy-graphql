@@ -10,12 +10,17 @@ import {
   GraphQLSchema,
 } from 'graphql';
 import { AuthResolver } from '../auth/auth.resolver';
-import { ProductType } from '../product/types/product.type';
+import { ProductResolver } from '../product/product.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
 
 /** Resolvers que forman el schema. Agregar aquí cada resolver nuevo. */
-const RESOLVERS = [AuthResolver, UserResolver, AdminUserResolver];
+const RESOLVERS = [
+  AuthResolver,
+  UserResolver,
+  AdminUserResolver,
+  ProductResolver,
+];
 
 /**
  * Construye el schema code-first igual que lo hace Apollo al arrancar, sin
@@ -29,8 +34,7 @@ describe('Schema GraphQL', () => {
       imports: [GraphQLSchemaBuilderModule],
     }).compile();
     const factory = moduleRef.get(GraphQLSchemaFactory);
-    // Los mismos orphanedTypes que graphql.config.ts.
-    schema = await factory.create(RESOLVERS, { orphanedTypes: [ProductType] });
+    schema = await factory.create(RESOLVERS);
   });
 
   const fieldsOf = (type: GraphQLObjectType | null | undefined): string[] =>
@@ -112,6 +116,44 @@ describe('Schema GraphQL', () => {
       'SOLD',
       'REMOVED',
     ]);
+  });
+
+  it('expone las queries del catálogo de productos', () => {
+    const queries = schema.getQueryType()?.getFields() ?? {};
+    expect(Object.keys(queries)).toEqual(
+      expect.arrayContaining(['products', 'product', 'myProducts']),
+    );
+    expect(queries.products.args.map((arg) => arg.name).sort()).toEqual([
+      'category',
+      'condition',
+      'limit',
+      'maxPrice',
+      'minPrice',
+      'near',
+      'neighborhoodId',
+      'page',
+      'search',
+      'sort',
+    ]);
+    expect(queries.products.type.toString()).toBe('PaginatedProducts!');
+    expect(queries.myProducts.args.map((arg) => arg.name).sort()).toEqual([
+      'limit',
+      'page',
+    ]);
+  });
+
+  it('ProductSort y distanceKm quedan en el schema', () => {
+    const sort = schema.getType('ProductSort') as GraphQLEnumType;
+    expect(sort.getValues().map((v) => v.name)).toEqual([
+      'RECENT',
+      'PRICE_ASC',
+      'PRICE_DESC',
+      'DISTANCE',
+      'POPULAR',
+    ]);
+    expect(fieldsOf(schema.getType('Product') as GraphQLObjectType)).toContain(
+      'distanceKm',
+    );
   });
 
   it('users recibe paginación y búsqueda', () => {

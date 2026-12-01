@@ -53,6 +53,12 @@ export class ProductType {
   })
   estimatedWeightKg: number | null;
 
+  @Field(() => Float, {
+    nullable: true,
+    description: 'Distancia en kilómetros; solo si se buscó con near.',
+  })
+  distanceKm?: number;
+
   @Field(() => Int, { description: 'Cantidad de visitas.' })
   viewsCount: number;
 

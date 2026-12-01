@@ -44,7 +44,8 @@ Permisos previstos en el plan. Marcar como implementado en cada commit.
 | `createUser` | No | No | No | Sí | Implementado (B3) |
 | `updateUser`, `changeUserRoles` | No | No | No | Sí | Implementado (B4) |
 | `deleteUser`, `setUserActive` | No | No | No | Sí | Implementado (B5) |
-| `products`, `product`, `myProducts`, `createProduct` | No | Sí | Sí | Sí | Pendiente |
+| `products`, `product`, `myProducts` | No | Sí | Sí | Sí | Implementado (B8) |
+| `createProduct` | No | Sí | Sí | Sí | Pendiente |
 | `updateProduct`, `deleteProduct` | No | Solo dueño | Sí | Sí | Pendiente |
 | `toggleFavorite`, `myFavorites` | No | Sí | Sí | Sí | Pendiente |
 
