@@ -142,6 +142,28 @@ describe('Schema GraphQL', () => {
     ]);
   });
 
+  it('expone las mutations de productos con sus inputs', () => {
+    const mutations = schema.getMutationType()?.getFields() ?? {};
+    expect(mutations.createProduct.args[0].type.toString()).toBe(
+      'CreateProductInput!',
+    );
+    expect(mutations.updateProduct.args.map((arg) => arg.name).sort()).toEqual([
+      'id',
+      'input',
+    ]);
+    expect(mutations.deleteProduct.type.toString()).toBe('Boolean!');
+  });
+
+  it('UpdateProductInput tiene todos los campos opcionales', () => {
+    const input = schema.getType(
+      'UpdateProductInput',
+    ) as GraphQLInputObjectType;
+    const required = Object.values(input.getFields())
+      .filter((field) => field.type.toString().endsWith('!'))
+      .map((field) => field.name);
+    expect(required).toEqual([]);
+  });
+
   it('ProductSort y distanceKm quedan en el schema', () => {
     const sort = schema.getType('ProductSort') as GraphQLEnumType;
     expect(sort.getValues().map((v) => v.name)).toEqual([

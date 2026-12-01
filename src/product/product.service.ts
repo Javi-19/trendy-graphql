@@ -1,6 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -8,11 +12,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import { PaginationArgs } from '../common/args/pagination.args';
 import { IPaginated } from '../common/types/paginated.type';
+import { User } from '../user/entities/user.entity';
+import { ValidRoles } from '../user/enums/valid-roles.enum';
 import { DEFAULT_RADIUS_KM, ProductsArgs } from './args/products.args';
 import { Product } from './entities/product.entity';
 import { ProductSort } from './enums/product-sort.enum';
 import { ProductStatus } from './enums/product-status.enum';
-import { GeoPoint } from './interfaces/geo.interface';
+import { CreateProductInput } from './inputs/create-product.input';
+import { UpdateProductInput } from './inputs/update-product.input';
+import { GeoPoint, toGeoJson } from './interfaces/geo.interface';
 
 /** Producto del catálogo; `distanceKm` solo existe si se buscó con `near`. */
 export type CatalogProduct = Product & { distanceKm?: number };
@@ -23,6 +31,28 @@ const MAX_CACHE_ENTRIES = 500;
 /** Punto PostGIS construido con los parámetros :lng y :lat. */
 const POINT_SQL = 'ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography';
 
+/**
+ * Campos que se pueden editar. id, sellerId, status y los contadores nunca se
+ * copian, aunque lleguen al servicio.
+ */
+const EDITABLE_FIELDS = [
+  'title',
+  'description',
+  'photoUrl',
+  'category',
+  'condition',
+  'neighborhoodId',
+  'price',
+  'acceptsBarter',
+  'estimatedWeightKg',
+] as const;
+
+/** Únicos campos que admiten `null` al editar (columnas anulables). */
+const NULLABLE_FIELDS: ReadonlySet<string> = new Set([
+  'photoUrl',
+  'estimatedWeightKg',
+]);
+
 interface CacheEntry {
   expiresAt: number;
   value: IPaginated<CatalogProduct>;
@@ -31,6 +61,8 @@ interface CacheEntry {
 /** Consultas del catálogo de productos y caché del feed. */
 @Injectable()
 export class ProductService {
+  private readonly logger = new Logger(ProductService.name);
+
   /**
    * Caché del catálogo en memoria (clave → página). Tiene la misma interfaz que
    * tendría Redis: buildFeedCacheKey e invalidateFeedCache.
@@ -193,6 +225,125 @@ export class ProductService {
       .getMany();
   }
 
+  // ───────────────────────── Escritura ─────────────────────────
+
+  /**
+   * Publica un producto. Los campos se copian uno a uno, de modo que nada ajeno
+   * al contrato (id, status, viewsCount) llegue a la entidad. El vendedor es el
+   * usuario autenticado, nunca un dato del cliente.
+   */
+  async create(sellerId: string, input: CreateProductInput): Promise<Product> {
+    const product = this.productRepository.create({
+      title: input.title,
+      description: input.description,
+      photoUrl: input.photoUrl ?? null,
+      category: input.category,
+      condition: input.condition,
+      neighborhoodId: input.neighborhoodId,
+      price: input.price ?? 0,
+      acceptsBarter: input.acceptsBarter ?? false,
+      estimatedWeightKg: input.estimatedWeightKg ?? null,
+      sellerId,
+      status: ProductStatus.AVAILABLE,
+      location: toGeoJson(input.location),
+    });
+
+    let saved: Product;
+    try {
+      saved = await this.productRepository.save(product);
+    } catch (error) {
+      this.logger.error(
+        `No se pudo publicar el producto del vendedor ${sellerId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException(
+        'No se pudo publicar el producto. Inténtalo de nuevo más tarde.',
+      );
+    }
+
+    this.invalidateFeedCache(saved.neighborhoodId);
+    return saved;
+  }
+
+  /**
+   * Edita un producto. Pueden hacerlo su dueño, un ADMIN o un MODERATOR
+   * (FORBIDDEN para los demás). Solo se edita lo que está AVAILABLE; si está
+   * reservado o vendido responde CONFLICT.
+   */
+  async update(
+    id: string,
+    user: User,
+    input: UpdateProductInput,
+  ): Promise<Product> {
+    const product = await this.getPublished(id);
+    this.assertCanModify(product, user);
+
+    if (product.status !== ProductStatus.AVAILABLE) {
+      throw new ConflictException(
+        `No se puede editar un producto en estado ${product.status}`,
+      );
+    }
+
+    // Los campos que no se enviaron (undefined) no se tocan. `null` solo vale
+    // en las columnas anulables: en las demás llegaría a la base y fallaría
+    // con un 500, así que se rechaza aquí con un 400 que nombra el campo.
+    const patch: Record<string, unknown> = {};
+    for (const field of EDITABLE_FIELDS) {
+      const value: unknown = input[field];
+      if (value === undefined) continue;
+      if (value === null && !NULLABLE_FIELDS.has(field)) {
+        throw this.nullFieldError(field);
+      }
+      patch[field] = value;
+    }
+    if (input.location === null) throw this.nullFieldError('location');
+
+    const previousNeighborhood = product.neighborhoodId;
+    Object.assign(product, patch);
+    if (input.location) product.location = toGeoJson(input.location);
+
+    const saved = await this.productRepository.save(product);
+
+    this.invalidateFeedCache(previousNeighborhood);
+    if (saved.neighborhoodId !== previousNeighborhood) {
+      this.invalidateFeedCache(saved.neighborhoodId);
+    }
+    return saved;
+  }
+
+  /**
+   * Retira un producto (borrado lógico: queda con status REMOVED y se conservan
+   * sus transacciones, reseñas y favoritos). Pueden hacerlo su dueño, un ADMIN o
+   * un MODERATOR.
+   *
+   * Solo se retira lo que está AVAILABLE. Un producto reservado tiene una
+   * transacción activa (PENDING o AGREED_POINT) y responde CONFLICT: primero hay
+   * que cancelarla. El UPDATE es condicional (WHERE status = 'AVAILABLE'), así
+   * que si un comprador lo reserva al mismo tiempo gana la reserva y el retiro
+   * responde CONFLICT.
+   */
+  async remove(id: string, user: User): Promise<void> {
+    const product = await this.getPublished(id);
+    this.assertCanModify(product, user);
+
+    if (product.status !== ProductStatus.AVAILABLE) {
+      throw new ConflictException(this.removeConflictMessage(product.status));
+    }
+
+    const result = await this.productRepository.update(
+      { id, status: ProductStatus.AVAILABLE },
+      { status: ProductStatus.REMOVED },
+    );
+    if (!result.affected) {
+      const current = await this.productRepository.findOneBy({ id });
+      throw new ConflictException(
+        this.removeConflictMessage(current?.status ?? ProductStatus.REMOVED),
+      );
+    }
+
+    this.invalidateFeedCache(product.neighborhoodId);
+  }
+
   // ───────────────────────── Caché del catálogo ─────────────────────────
 
   /** Clave: feed:<barrio|all>:<resto de filtros normalizados>. */
@@ -236,6 +387,43 @@ export class ProductService {
       value,
       expiresAt: Date.now() + this.feedCacheTtlMs,
     });
+  }
+
+  // ───────────────────────── Permisos y errores ─────────────────────────
+
+  /** 404 si el producto no existe o ya fue retirado. */
+  private async getPublished(id: string): Promise<Product> {
+    const product = await this.productRepository.findOneBy({ id });
+    if (!product || product.status === ProductStatus.REMOVED) {
+      throw new NotFoundException(`Product with id ${id} not found`);
+    }
+    return product;
+  }
+
+  /** Solo el dueño, un ADMIN o un MODERATOR pueden modificar el producto. */
+  private assertCanModify(product: Product, user: User): void {
+    const isStaff =
+      user.role.includes(ValidRoles.ADMIN) ||
+      user.role.includes(ValidRoles.MODERATOR);
+
+    if (product.sellerId !== user.id && !isStaff) {
+      throw new ForbiddenException(
+        'Solo el vendedor, un ADMIN o un MODERATOR pueden modificar este producto',
+      );
+    }
+  }
+
+  private nullFieldError(field: string): BadRequestException {
+    return new BadRequestException({
+      message: 'Los datos de entrada no son válidos',
+      fields: [{ field, messages: [`${field} no puede ser null`] }],
+    });
+  }
+
+  private removeConflictMessage(status: ProductStatus): string {
+    return status === ProductStatus.RESERVED
+      ? 'No se puede retirar un producto reservado: primero cancela la transacción activa'
+      : `No se puede retirar un producto en estado ${status}`;
   }
 
   // ───────────────────────── Orden ─────────────────────────

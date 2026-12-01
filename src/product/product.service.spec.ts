@@ -1,8 +1,17 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { PaginationArgs } from '../common/args/pagination.args';
+import { User } from '../user/entities/user.entity';
+import { ValidRoles } from '../user/enums/valid-roles.enum';
 import { ProductsArgs } from './args/products.args';
 import { Product } from './entities/product.entity';
 import { ProductCondition } from './enums/product-condition.enum';
@@ -57,6 +66,11 @@ describe('ProductService', () => {
     findOneBy: jest.fn(),
     findAndCount: jest.fn(),
     increment: jest.fn(),
+    create: jest.fn((value: object) => ({ ...value })),
+    save: jest.fn((value: object) =>
+      Promise.resolve({ id: 'new-1', ...value }),
+    ),
+    update: jest.fn(),
   };
   let ttl: string | undefined;
 
@@ -79,6 +93,10 @@ describe('ProductService', () => {
     ttl = undefined;
     qb = makeQb();
     repository.createQueryBuilder.mockReturnValue(qb);
+    repository.create.mockImplementation((value: object) => ({ ...value }));
+    repository.save.mockImplementation((value: object) =>
+      Promise.resolve({ id: 'new-1', ...value }),
+    );
     await build();
   });
 
@@ -398,6 +416,279 @@ describe('ProductService', () => {
         meters: 5000,
       });
       expect(qb.limit).toHaveBeenCalledWith(50);
+    });
+  });
+  describe('escritura', () => {
+    const owner = { id: 'seller-1', role: [ValidRoles.USER] } as User;
+    const stranger = { id: 'user-9', role: [ValidRoles.USER] } as User;
+    const moderator = { id: 'mod-1', role: [ValidRoles.MODERATOR] } as User;
+    const admin = { id: 'admin-1', role: [ValidRoles.ADMIN] } as User;
+
+    const input = {
+      title: 'Bicicleta MTB',
+      description: 'Rin 26',
+      category: 'deportes',
+      condition: ProductCondition.LIKE_NEW,
+      neighborhoodId: 'granada',
+      location: { lat: 3.4516, lng: -76.532 },
+    };
+
+    /** Producto AVAILABLE del dueño; se invalida la caché del barrio al guardarlo. */
+    const available = (overrides: Partial<Product> = {}) =>
+      makeProduct({ sellerId: 'seller-1', ...overrides });
+
+    describe('create', () => {
+      it('publica el producto del usuario con valores por defecto y ubicación GeoJSON', async () => {
+        // Act
+        const result = await service.create('seller-1', input);
+
+        // Assert
+        expect(repository.create).toHaveBeenCalledWith({
+          title: 'Bicicleta MTB',
+          description: 'Rin 26',
+          photoUrl: null,
+          category: 'deportes',
+          condition: ProductCondition.LIKE_NEW,
+          neighborhoodId: 'granada',
+          price: 0,
+          acceptsBarter: false,
+          estimatedWeightKg: null,
+          sellerId: 'seller-1',
+          status: ProductStatus.AVAILABLE,
+          location: { type: 'Point', coordinates: [-76.532, 3.4516] },
+        });
+        expect(result.id).toBe('new-1');
+      });
+
+      it('no deja pasar campos ajenos como status, id o viewsCount', async () => {
+        // Act
+        await service.create('seller-1', {
+          ...input,
+          status: ProductStatus.SOLD,
+          viewsCount: 99,
+          id: 'forzado',
+          sellerId: 'otro',
+        } as never);
+
+        // Assert
+        const created = repository.create.mock.calls[0][0];
+        expect(created).toMatchObject({
+          status: ProductStatus.AVAILABLE,
+          sellerId: 'seller-1',
+        });
+        expect(created).not.toHaveProperty('viewsCount');
+        expect(created).not.toHaveProperty('id');
+      });
+
+      it('invalida la caché del barrio', async () => {
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        await service.create('seller-1', input);
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        expect(repository.createQueryBuilder).toHaveBeenCalledTimes(2);
+      });
+
+      it('si la base falla responde 500 sin mostrar el detalle', async () => {
+        jest.spyOn(Logger.prototype, 'error').mockImplementation();
+        repository.save.mockRejectedValue(new Error('conexión caída'));
+        await expect(service.create('seller-1', input)).rejects.toBeInstanceOf(
+          InternalServerErrorException,
+        );
+      });
+    });
+
+    describe('update', () => {
+      it('el dueño edita solo los campos enviados', async () => {
+        // Arrange
+        const product = available();
+        repository.findOneBy.mockResolvedValue(product);
+
+        // Act
+        const result = await service.update('p1', owner, {
+          title: 'Nuevo título',
+          price: 5000,
+          description: undefined,
+        });
+
+        // Assert
+        expect(result).toMatchObject({
+          title: 'Nuevo título',
+          price: 5000,
+          description: 'Poco uso',
+        });
+        expect(repository.save).toHaveBeenCalledWith(product);
+      });
+
+      it('convierte la nueva ubicación a GeoJSON', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        const result = await service.update('p1', owner, {
+          location: { lat: 3.5, lng: -76.6 },
+        });
+        expect(result.location).toEqual({
+          type: 'Point',
+          coordinates: [-76.6, 3.5],
+        });
+      });
+
+      it('permite quitar la foto y el peso con null', async () => {
+        repository.findOneBy.mockResolvedValue(
+          available({ photoUrl: 'https://x.co/a.jpg', estimatedWeightKg: 4 }),
+        );
+        await expect(
+          service.update('p1', owner, {
+            photoUrl: null,
+            estimatedWeightKg: null,
+          }),
+        ).resolves.toMatchObject({ photoUrl: null, estimatedWeightKg: null });
+      });
+
+      it.each(['title', 'price', 'condition', 'neighborhoodId', 'location'])(
+        'rechaza %s en null con 400 que nombra el campo',
+        async (field) => {
+          repository.findOneBy.mockResolvedValue(available());
+          const error = await service
+            .update('p1', owner, { [field]: null } as never)
+            .catch((e: BadRequestException) => e);
+          expect(error).toBeInstanceOf(BadRequestException);
+          expect((error as BadRequestException).getResponse()).toMatchObject({
+            fields: [{ field }],
+          });
+          expect(repository.save).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each([
+        ['un ADMIN', admin],
+        ['un MODERATOR', moderator],
+      ])('%s puede editar el producto de otro', async (_label, user) => {
+        repository.findOneBy.mockResolvedValue(available());
+        await expect(
+          service.update('p1', user, { title: 'Moderado' }),
+        ).resolves.toMatchObject({ title: 'Moderado' });
+      });
+
+      it('otro usuario recibe FORBIDDEN y no se guarda nada', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        await expect(
+          service.update('p1', stranger, { title: 'Intruso' }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(repository.save).not.toHaveBeenCalled();
+      });
+
+      it.each([ProductStatus.RESERVED, ProductStatus.SOLD])(
+        'un producto %s responde CONFLICT',
+        async (status) => {
+          repository.findOneBy.mockResolvedValue(available({ status }));
+          await expect(
+            service.update('p1', owner, { title: 'Tarde' }),
+          ).rejects.toBeInstanceOf(ConflictException);
+        },
+      );
+
+      it.each([
+        ['no existe', null],
+        ['está retirado', available({ status: ProductStatus.REMOVED })],
+      ])('responde NOT_FOUND si %s', async (_label, found) => {
+        repository.findOneBy.mockResolvedValue(found);
+        await expect(
+          service.update('p1', owner, { title: 'X' }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      });
+
+      it('al cambiar de barrio invalida la caché del barrio anterior y la del nuevo', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        await service.findAll(makeArgs({ neighborhoodId: 'ciudad-jardin' }));
+        await service.findAll(makeArgs({ neighborhoodId: 'otro-barrio' }));
+        repository.createQueryBuilder.mockClear();
+
+        await service.update('p1', owner, { neighborhoodId: 'ciudad-jardin' });
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        await service.findAll(makeArgs({ neighborhoodId: 'ciudad-jardin' }));
+        await service.findAll(makeArgs({ neighborhoodId: 'otro-barrio' }));
+
+        // El barrio anterior y el nuevo se consultan de nuevo; el otro sigue en caché.
+        expect(repository.createQueryBuilder).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('remove', () => {
+      beforeEach(() => repository.update.mockResolvedValue({ affected: 1 }));
+
+      it('el dueño retira el producto con un UPDATE condicional a AVAILABLE', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        await service.remove('p1', owner);
+        expect(repository.update).toHaveBeenCalledWith(
+          { id: 'p1', status: ProductStatus.AVAILABLE },
+          { status: ProductStatus.REMOVED },
+        );
+      });
+
+      it.each([
+        ['un ADMIN', admin],
+        ['un MODERATOR', moderator],
+      ])('%s puede retirar el producto de otro', async (_label, user) => {
+        repository.findOneBy.mockResolvedValue(available());
+        await expect(service.remove('p1', user)).resolves.toBeUndefined();
+        expect(repository.update).toHaveBeenCalled();
+      });
+
+      it('otro usuario recibe FORBIDDEN', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        await expect(service.remove('p1', stranger)).rejects.toBeInstanceOf(
+          ForbiddenException,
+        );
+        expect(repository.update).not.toHaveBeenCalled();
+      });
+
+      it('un producto reservado (transacción activa) responde CONFLICT con el motivo', async () => {
+        repository.findOneBy.mockResolvedValue(
+          available({ status: ProductStatus.RESERVED }),
+        );
+        await expect(service.remove('p1', owner)).rejects.toThrow(
+          /cancela la transacción activa/,
+        );
+        expect(repository.update).not.toHaveBeenCalled();
+      });
+
+      it('un producto vendido responde CONFLICT', async () => {
+        repository.findOneBy.mockResolvedValue(
+          available({ status: ProductStatus.SOLD }),
+        );
+        await expect(service.remove('p1', owner)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+      });
+
+      it.each([
+        ['no existe', null],
+        ['ya está retirado', available({ status: ProductStatus.REMOVED })],
+      ])('responde NOT_FOUND si %s', async (_label, found) => {
+        repository.findOneBy.mockResolvedValue(found);
+        await expect(service.remove('p1', owner)).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+      });
+
+      it('si alguien lo reserva a la vez, gana la reserva y el retiro responde CONFLICT', async () => {
+        // Arrange: se lee AVAILABLE, pero el UPDATE condicional no afecta filas.
+        repository.findOneBy
+          .mockResolvedValueOnce(available())
+          .mockResolvedValueOnce(available({ status: ProductStatus.RESERVED }));
+        repository.update.mockResolvedValue({ affected: 0 });
+
+        // Act & Assert
+        await expect(service.remove('p1', owner)).rejects.toThrow(
+          /cancela la transacción activa/,
+        );
+      });
+
+      it('invalida la caché del barrio', async () => {
+        repository.findOneBy.mockResolvedValue(available());
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        await service.remove('p1', owner);
+        await service.findAll(makeArgs({ neighborhoodId: 'granada' }));
+        expect(repository.createQueryBuilder).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

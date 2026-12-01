@@ -1,4 +1,11 @@
-import { Args, Query, ResolveField, Parent, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { IdArgs } from '../common/args/id.args';
@@ -6,7 +13,9 @@ import { PaginationArgs } from '../common/args/pagination.args';
 import { IPaginated } from '../common/types/paginated.type';
 import { User } from '../user/entities/user.entity';
 import { ProductsArgs } from './args/products.args';
+import { UpdateProductArgs } from './args/update-product.args';
 import { Product } from './entities/product.entity';
+import { CreateProductInput } from './inputs/create-product.input';
 import { fromGeoJson } from './interfaces/geo.interface';
 import { CatalogProduct, ProductService } from './product.service';
 import { GeoPointType } from './types/geo-point.type';
@@ -46,6 +55,43 @@ export class ProductResolver {
     @Args() args: PaginationArgs,
   ): Promise<IPaginated<Product>> {
     return this.productService.findMine(user.id, args);
+  }
+
+  @Mutation(() => ProductType, {
+    description:
+      'Publica un producto; el vendedor es el usuario autenticado y queda AVAILABLE.',
+  })
+  @Auth()
+  createProduct(
+    @CurrentUser() user: User,
+    @Args('input') input: CreateProductInput,
+  ): Promise<Product> {
+    return this.productService.create(user.id, input);
+  }
+
+  @Mutation(() => ProductType, {
+    description:
+      'Edita un producto AVAILABLE. Solo su dueño, un ADMIN o un MODERATOR (FORBIDDEN para los demás). CONFLICT si está reservado o vendido; NOT_FOUND si no existe o fue retirado.',
+  })
+  @Auth()
+  updateProduct(
+    @CurrentUser() user: User,
+    @Args() { id, input }: UpdateProductArgs,
+  ): Promise<Product> {
+    return this.productService.update(id, user, input);
+  }
+
+  @Mutation(() => Boolean, {
+    description:
+      'Retira un producto (borrado lógico). Solo su dueño, un ADMIN o un MODERATOR. CONFLICT si está reservado con una transacción activa; NOT_FOUND si no existe o ya fue retirado.',
+  })
+  @Auth()
+  async deleteProduct(
+    @CurrentUser() user: User,
+    @Args() { id }: IdArgs,
+  ): Promise<boolean> {
+    await this.productService.remove(id, user);
+    return true;
   }
 
   /** La base guarda GeoJSON ([lng, lat]); la API entrega { lat, lng }. */

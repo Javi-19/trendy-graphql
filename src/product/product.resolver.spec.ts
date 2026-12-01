@@ -1,8 +1,10 @@
+import { ForbiddenException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { PaginationArgs } from '../common/args/pagination.args';
 import { User } from '../user/entities/user.entity';
 import { ProductsArgs } from './args/products.args';
 import { Product } from './entities/product.entity';
+import { CreateProductInput } from './inputs/create-product.input';
 import { ProductResolver } from './product.resolver';
 import { ProductService } from './product.service';
 
@@ -11,6 +13,9 @@ describe('ProductResolver', () => {
     findAll: jest.fn(),
     findOne: jest.fn(),
     findMine: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
   };
   const resolver = new ProductResolver(
     productService as unknown as ProductService,
@@ -35,6 +40,36 @@ describe('ProductResolver', () => {
     expect(productService.findMine).toHaveBeenCalledWith('user-1', pagination);
   });
 
+  it('createProduct publica con el id del usuario autenticado', () => {
+    const user = { id: 'user-1' } as User;
+    const input = { title: 'Bici' } as CreateProductInput;
+    void resolver.createProduct(user, input);
+    expect(productService.create).toHaveBeenCalledWith('user-1', input);
+  });
+
+  it('updateProduct pasa el id, el usuario y los cambios', () => {
+    const user = { id: 'user-1' } as User;
+    const input = { title: 'Nuevo' };
+    void resolver.updateProduct(user, { id: 'p1', input });
+    expect(productService.update).toHaveBeenCalledWith('p1', user, input);
+  });
+
+  it('deleteProduct retira el producto y devuelve true', async () => {
+    const user = { id: 'user-1' } as User;
+    productService.remove.mockResolvedValue(undefined);
+    await expect(resolver.deleteProduct(user, { id: 'p1' })).resolves.toBe(
+      true,
+    );
+    expect(productService.remove).toHaveBeenCalledWith('p1', user);
+  });
+
+  it('deleteProduct propaga el error del servicio', async () => {
+    productService.remove.mockRejectedValue(new ForbiddenException());
+    await expect(
+      resolver.deleteProduct({ id: 'user-9' } as User, { id: 'p1' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('location entrega { lat, lng } a partir del GeoJSON [lng, lat]', () => {
     const product = {
       location: { type: 'Point', coordinates: [-76.5, 3.4] },
@@ -42,17 +77,21 @@ describe('ProductResolver', () => {
     expect(resolver.location(product)).toEqual({ lat: 3.4, lng: -76.5 });
   });
 
-  it.each(['products', 'product', 'myProducts'] as const)(
-    '%s exige autenticación',
-    (method) => {
-      const guards = Reflect.getMetadata(
-        GUARDS_METADATA,
-        ResolverMethod(method),
-      ) as unknown[];
-      expect(guards).toHaveLength(2);
-    },
-  );
+  it.each([
+    'products',
+    'product',
+    'myProducts',
+    'createProduct',
+    'updateProduct',
+    'deleteProduct',
+  ] as const)('%s exige autenticación', (method) => {
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      ResolverMethod(method),
+    ) as unknown[];
+    expect(guards).toHaveLength(2);
+  });
 });
 
-const ResolverMethod = (name: 'products' | 'product' | 'myProducts') =>
+const ResolverMethod = (name: keyof ProductResolver) =>
   ProductResolver.prototype[name];

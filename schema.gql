@@ -46,6 +46,43 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+"""Datos para publicar un producto."""
+input CreateProductInput {
+  """Indica si se acepta trueque; por defecto false."""
+  acceptsBarter: Boolean
+
+  """Categoría, de máximo 60 caracteres."""
+  category: String!
+
+  """Estado físico."""
+  condition: ProductCondition!
+
+  """Descripción, de máximo 1000 caracteres."""
+  description: String!
+
+  """Peso estimado en kilogramos (mayor que 0, hasta 100 000)."""
+  estimatedWeightKg: Float
+
+  """Ubicación del producto."""
+  location: GeoPointInput!
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String!
+
+  """
+  Foto: URL http(s), imagen como data URL o ruta del catálogo de ejemplo.
+  """
+  photoUrl: String
+
+  """
+  Precio en pesos, entero mayor o igual que 0; si se omite es 0 (donación o trueque).
+  """
+  price: Int
+
+  """Título, de 3 a 80 caracteres."""
+  title: String!
+}
+
 """Datos para que el superadmin cree una cuenta."""
 input CreateUserInput {
   """Correo único, de máximo 254 caracteres."""
@@ -68,6 +105,15 @@ scalar DateTime
 
 """Ubicación en grados decimales."""
 type GeoPoint {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+}
+
+"""Ubicación en grados decimales."""
+input GeoPointInput {
   """Latitud, entre -90 y 90."""
   lat: Float!
 
@@ -107,9 +153,22 @@ type Mutation {
   ): User!
 
   """
+  Publica un producto; el vendedor es el usuario autenticado y queda AVAILABLE.
+  """
+  createProduct(input: CreateProductInput!): Product!
+
+  """
   Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
   """
   createUser(input: CreateUserInput!): User!
+
+  """
+  Retira un producto (borrado lógico). Solo su dueño, un ADMIN o un MODERATOR. CONFLICT si está reservado con una transacción activa; NOT_FOUND si no existe o ya fue retirado.
+  """
+  deleteProduct(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
 
   """
   Elimina una cuenta de forma lógica: queda desactivada y sus productos, transacciones y reseñas se conservan. NOT_FOUND si no existe; FORBIDDEN si el ADMIN se elimina a sí mismo. Solo ADMIN.
@@ -145,6 +204,17 @@ type Mutation {
 
   """Actualiza el propio perfil."""
   updateMe(input: UpdateMeInput!): User!
+
+  """
+  Edita un producto AVAILABLE. Solo su dueño, un ADMIN o un MODERATOR (FORBIDDEN para los demás). CONFLICT si está reservado o vendido; NOT_FOUND si no existe o fue retirado.
+  """
+  updateProduct(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: UpdateProductInput!
+  ): Product!
 
   """
   Edita el nombre, la presentación, la foto o el correo de una cuenta. NOT_FOUND si no existe; CONFLICT si el correo está en uso. Solo ADMIN.
@@ -499,6 +569,43 @@ input UpdateMeInput {
 
   """URL http(s) o data URL JPEG/PNG/WebP. null quita la foto."""
   photoUrl: String
+}
+
+"""Cambios a un producto publicado."""
+input UpdateProductInput {
+  """Indica si se acepta trueque; por defecto false."""
+  acceptsBarter: Boolean
+
+  """Categoría, de máximo 60 caracteres."""
+  category: String
+
+  """Estado físico."""
+  condition: ProductCondition
+
+  """Descripción, de máximo 1000 caracteres."""
+  description: String
+
+  """Peso estimado en kilogramos (mayor que 0, hasta 100 000)."""
+  estimatedWeightKg: Float
+
+  """Ubicación del producto."""
+  location: GeoPointInput
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String
+
+  """
+  Foto: URL http(s), imagen como data URL o ruta del catálogo de ejemplo.
+  """
+  photoUrl: String
+
+  """
+  Precio en pesos, entero mayor o igual que 0; si se omite es 0 (donación o trueque).
+  """
+  price: Int
+
+  """Título, de 3 a 80 caracteres."""
+  title: String
 }
 
 """Perfil completo de una cuenta."""
