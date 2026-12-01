@@ -47,6 +47,7 @@ Permisos previstos en el plan. Marcar como implementado en cada commit.
 | `products`, `product`, `myProducts` | No | Sí | Sí | Sí | Implementado (B8) |
 | `createProduct` | No | Sí | Sí | Sí | Implementado (B9) |
 | `updateProduct`, `deleteProduct` | No | Solo dueño | Sí | Sí | Implementado (B9) |
+| `Product.seller`, `Product.favoritesCount`, `User.products` | No | Sí | Sí | Sí | Implementado (B11) |
 | `toggleFavorite`, `myFavorites` | No | Sí | Sí | Sí | Implementado (B10) |
 
 ## Matriz: transacciones, reseñas y moderación (fase 3)

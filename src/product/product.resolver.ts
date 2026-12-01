@@ -1,13 +1,17 @@
 import {
   Args,
+  Int,
   Mutation,
   Parent,
   Query,
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
+import { NotFoundException } from '@nestjs/common';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Loaders } from '../common/loaders/loaders.decorator';
+import type { Loaders as LoadersType } from '../common/loaders/loaders.service';
 import { IdArgs } from '../common/args/id.args';
 import { PaginationArgs } from '../common/args/pagination.args';
 import { IPaginated } from '../common/types/paginated.type';
@@ -22,6 +26,7 @@ import { CatalogProduct, ProductService } from './product.service';
 import { GeoPointType } from './types/geo-point.type';
 import { PaginatedProductsType } from './types/paginated-products.type';
 import { ProductType } from './types/product.type';
+import { PublicUserType } from '../user/types/public-user.type';
 
 /** Catálogo de productos. Todas las operaciones piden un usuario autenticado. */
 @Resolver(() => ProductType)
@@ -122,14 +127,45 @@ export class ProductResolver {
   /**
    * Calculado para el usuario de la petición; no entra en la caché del feed.
    * Sin @Auth(): el guard ya corrió en la operación raíz y repetirlo haría una
-   * consulta de usuario por cada producto de la lista.
+   * consulta de usuario por cada producto de la lista. Va por DataLoader: una
+   * lista de productos hace una sola consulta de favoritos.
    */
   @ResolveField(() => Boolean)
   isFavorite(
     @Parent() product: Product,
     @CurrentUser() user: User,
+    @Loaders() loaders: LoadersType,
   ): Promise<boolean> {
-    return this.productService.isFavorite(product.id, user.id);
+    return loaders.isFavoriteByKey.load({
+      productId: product.id,
+      userId: user.id,
+    });
+  }
+
+  /** Vendedor del producto. DataLoader evita una consulta por producto (N+1). */
+  @ResolveField(() => PublicUserType, {
+    description: 'Vendedor del producto (datos públicos).',
+  })
+  async seller(
+    @Parent() product: Product,
+    @Loaders() loaders: LoadersType,
+  ): Promise<User> {
+    const seller = await loaders.userById.load(product.sellerId);
+    if (!seller) {
+      throw new NotFoundException(`User with id ${product.sellerId} not found`);
+    }
+    return seller;
+  }
+
+  /** Cuántas personas guardaron el producto; una sola consulta por lista. */
+  @ResolveField(() => Int, {
+    description: 'Cantidad de usuarios que marcaron el producto como favorito.',
+  })
+  favoritesCount(
+    @Parent() product: Product,
+    @Loaders() loaders: LoadersType,
+  ): Promise<number> {
+    return loaders.favoritesCountByProductId.load(product.id);
   }
 
   /** La base guarda GeoJSON ([lng, lat]); la API entrega { lat, lng }. */

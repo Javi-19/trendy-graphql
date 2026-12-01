@@ -484,18 +484,26 @@ describe('ProductService', () => {
       });
     });
 
-    describe('isFavorite', () => {
-      it('es true solo si existe la fila del usuario', async () => {
-        const countQb: Record<string, jest.Mock> = {};
-        countQb.innerJoin = jest.fn().mockReturnValue(countQb);
-        countQb.where = jest.fn().mockReturnValue(countQb);
-        countQb.getCount = jest
-          .fn()
-          .mockResolvedValueOnce(1)
-          .mockResolvedValueOnce(0);
-        repository.createQueryBuilder.mockReturnValue(countQb);
-        expect(await service.isFavorite('p1', 'u1')).toBe(true);
-        expect(await service.isFavorite('p1', 'u1')).toBe(false);
+    describe('findAvailableBySeller', () => {
+      it('lista solo los AVAILABLE del vendedor, paginados y en orden estable', async () => {
+        // Arrange
+        repository.findAndCount.mockResolvedValue([[makeProduct()], 4]);
+        const pagination = Object.assign(new PaginationArgs(), {
+          page: 2,
+          limit: 3,
+        });
+
+        // Act
+        const result = await service.findAvailableBySeller('s1', pagination);
+
+        // Assert
+        expect(repository.findAndCount).toHaveBeenCalledWith({
+          where: { sellerId: 's1', status: ProductStatus.AVAILABLE },
+          order: { createdAt: 'DESC', id: 'ASC' },
+          skip: 3,
+          take: 3,
+        });
+        expect(result).toMatchObject({ total: 4, page: 2, limit: 3 });
       });
     });
   });

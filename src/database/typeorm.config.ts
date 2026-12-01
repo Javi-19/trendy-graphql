@@ -27,6 +27,8 @@ export function typeOrmConfig(config: ConfigService): TypeOrmModuleOptions {
           password: config.get<string>('DB_PASSWORD'),
         }),
     ssl: useSsl ? { rejectUnauthorized: false } : false,
+    // DB_LOGGING=true imprime cada consulta SQL (sirve para revisar el N+1).
+    logging: config.get<string>('DB_LOGGING') === 'true',
     autoLoadEntities: true,
     synchronize,
     migrations: [__dirname + '/migrations/*{.ts,.js}'],

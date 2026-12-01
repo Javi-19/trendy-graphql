@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { PaginationArgs } from '../common/args/pagination.args';
 import { User } from '../user/entities/user.entity';
@@ -18,7 +18,7 @@ describe('ProductResolver', () => {
     remove: jest.fn(),
     toggleFavorite: jest.fn(),
     findFavorites: jest.fn(),
-    isFavorite: jest.fn(),
+    findAvailableBySeller: jest.fn(),
   };
   const resolver = new ProductResolver(
     productService as unknown as ProductService,
@@ -109,9 +109,58 @@ describe('ProductResolver', () => {
     );
   });
 
-  it('isFavorite se calcula para el usuario de la petición', () => {
-    void resolver.isFavorite({ id: 'p1' } as Product, { id: 'user-1' } as User);
-    expect(productService.isFavorite).toHaveBeenCalledWith('p1', 'user-1');
+  describe('relaciones con DataLoader', () => {
+    const makeLoaders = () => ({
+      userById: { load: jest.fn() },
+      favoritesCountByProductId: { load: jest.fn() },
+      isFavoriteByKey: { load: jest.fn() },
+    });
+    type L = Parameters<ProductResolver['seller']>[1];
+
+    it('isFavorite pregunta por el par producto-usuario de la petición', async () => {
+      const loaders = makeLoaders();
+      loaders.isFavoriteByKey.load.mockResolvedValue(true);
+      const result = await resolver.isFavorite(
+        { id: 'p1' } as Product,
+        { id: 'user-1' } as User,
+        loaders as unknown as L,
+      );
+      expect(result).toBe(true);
+      expect(loaders.isFavoriteByKey.load).toHaveBeenCalledWith({
+        productId: 'p1',
+        userId: 'user-1',
+      });
+    });
+
+    it('seller carga al vendedor con el loader', async () => {
+      const loaders = makeLoaders();
+      loaders.userById.load.mockResolvedValue({ id: 's1' });
+      const result = await resolver.seller(
+        { sellerId: 's1' } as Product,
+        loaders as unknown as L,
+      );
+      expect(result).toEqual({ id: 's1' });
+      expect(loaders.userById.load).toHaveBeenCalledWith('s1');
+    });
+
+    it('seller lanza NOT_FOUND si el vendedor ya no existe', async () => {
+      const loaders = makeLoaders();
+      loaders.userById.load.mockResolvedValue(null);
+      await expect(
+        resolver.seller({ sellerId: 's1' } as Product, loaders as unknown as L),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('favoritesCount usa el loader por producto', async () => {
+      const loaders = makeLoaders();
+      loaders.favoritesCountByProductId.load.mockResolvedValue(3);
+      const result = await resolver.favoritesCount(
+        { id: 'p1' } as Product,
+        loaders as unknown as L,
+      );
+      expect(result).toBe(3);
+      expect(loaders.favoritesCountByProductId.load).toHaveBeenCalledWith('p1');
+    });
   });
 
   it('toggleFavorite y myFavorites exigen autenticación', () => {

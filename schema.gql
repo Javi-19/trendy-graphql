@@ -316,6 +316,9 @@ type Product {
   """Peso estimado en kilogramos, para el impacto ambiental."""
   estimatedWeightKg: Float
 
+  """Cantidad de usuarios que marcaron el producto como favorito."""
+  favoritesCount: Int!
+
   """Identificador único."""
   id: ID!
 
@@ -333,6 +336,9 @@ type Product {
 
   """Precio en pesos; 0 si es donación o trueque."""
   price: Float!
+
+  """Vendedor del producto (datos públicos)."""
+  seller: PublicUser!
 
   """Identificador del vendedor."""
   sellerId: ID!
@@ -414,6 +420,17 @@ type PublicUser {
 
   """Foto de perfil."""
   photoUrl: String
+
+  """
+  Productos disponibles del usuario, del más reciente al más antiguo, paginados.
+  """
+  products(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
 
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!
@@ -655,6 +672,17 @@ type User {
 
   """Foto de perfil."""
   photoUrl: String
+
+  """
+  Productos disponibles del usuario, del más reciente al más antiguo, paginados.
+  """
+  products(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
 
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!

@@ -250,14 +250,22 @@ export class ProductService {
     return { items, total, page, limit };
   }
 
-  /** ¿El usuario tiene este producto en favoritos? Alimenta `isFavorite`. */
-  async isFavorite(productId: string, userId: string): Promise<boolean> {
-    const count = await this.productRepository
-      .createQueryBuilder('product')
-      .innerJoin('product.favoritedBy', 'fan', 'fan.id = :userId', { userId })
-      .where('product.id = :productId', { productId })
-      .getCount();
-    return count > 0;
+  /**
+   * Productos que un usuario tiene disponibles hoy, del más reciente al más
+   * antiguo. Alimenta `User.products` y `PublicUser.products`.
+   */
+  async findAvailableBySeller(
+    sellerId: string,
+    pagination: PaginationArgs,
+  ): Promise<IPaginated<Product>> {
+    const { page, limit } = pagination;
+    const [items, total] = await this.productRepository.findAndCount({
+      where: { sellerId, status: ProductStatus.AVAILABLE },
+      order: { createdAt: 'DESC', id: 'ASC' },
+      skip: pagination.skip,
+      take: limit,
+    });
+    return { items, total, page, limit };
   }
 
   /** Uso interno: devuelve la entidad aunque esté SOLD o REMOVED. */

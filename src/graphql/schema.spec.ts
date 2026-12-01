@@ -11,6 +11,10 @@ import {
 } from 'graphql';
 import { AuthResolver } from '../auth/auth.resolver';
 import { ProductResolver } from '../product/product.resolver';
+import {
+  PublicUserProductsResolver,
+  UserProductsResolver,
+} from '../product/user-products.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
 
@@ -20,6 +24,8 @@ const RESOLVERS = [
   UserResolver,
   AdminUserResolver,
   ProductResolver,
+  UserProductsResolver,
+  PublicUserProductsResolver,
 ];
 
 /**
