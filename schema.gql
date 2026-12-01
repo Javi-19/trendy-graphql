@@ -66,6 +66,15 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""Ubicación en grados decimales."""
+type GeoPoint {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+}
+
 """Credenciales para iniciar sesión."""
 input LoginInput {
   """Correo registrado."""
@@ -177,6 +186,84 @@ type PaginatedUsers {
 
   """Total de resultados."""
   total: Int!
+}
+
+"""Producto publicado en el marketplace."""
+type Product {
+  """Indica si el vendedor acepta trueque."""
+  acceptsBarter: Boolean!
+
+  """Categoría del producto."""
+  category: String!
+
+  """Estado físico."""
+  condition: ProductCondition!
+
+  """Fecha de publicación."""
+  createdAt: DateTime!
+
+  """Descripción del producto."""
+  description: String!
+
+  """Peso estimado en kilogramos, para el impacto ambiental."""
+  estimatedWeightKg: Float
+
+  """Identificador único."""
+  id: ID!
+
+  """Ubicación del producto."""
+  location: GeoPoint!
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String!
+
+  """URL de la foto."""
+  photoUrl: String
+
+  """Precio en pesos; 0 si es donación o trueque."""
+  price: Float!
+
+  """Identificador del vendedor."""
+  sellerId: ID!
+
+  """Estado de la publicación."""
+  status: ProductStatus!
+
+  """Título del producto."""
+  title: String!
+
+  """Fecha de la última modificación."""
+  updatedAt: DateTime!
+
+  """Cantidad de visitas."""
+  viewsCount: Int!
+}
+
+"""Estado físico del producto."""
+enum ProductCondition {
+  """Usado, pero como nuevo."""
+  LIKE_NEW
+
+  """Nuevo, sin usar."""
+  NEW
+
+  """Usado, con señales de uso."""
+  USED
+}
+
+"""Estado de la publicación."""
+enum ProductStatus {
+  """Disponible en el catálogo."""
+  AVAILABLE
+
+  """Retirado (borrado lógico)."""
+  REMOVED
+
+  """Reservado por una transacción en curso."""
+  RESERVED
+
+  """Vendido o intercambiado."""
+  SOLD
 }
 
 """Datos públicos de un usuario."""

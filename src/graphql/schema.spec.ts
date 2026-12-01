@@ -4,11 +4,13 @@ import {
   GraphQLSchemaFactory,
 } from '@nestjs/graphql';
 import {
+  GraphQLEnumType,
   GraphQLInputObjectType,
   GraphQLObjectType,
   GraphQLSchema,
 } from 'graphql';
 import { AuthResolver } from '../auth/auth.resolver';
+import { ProductType } from '../product/types/product.type';
 import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
 
@@ -27,7 +29,8 @@ describe('Schema GraphQL', () => {
       imports: [GraphQLSchemaBuilderModule],
     }).compile();
     const factory = moduleRef.get(GraphQLSchemaFactory);
-    schema = await factory.create(RESOLVERS);
+    // Los mismos orphanedTypes que graphql.config.ts.
+    schema = await factory.create(RESOLVERS, { orphanedTypes: [ProductType] });
   });
 
   const fieldsOf = (type: GraphQLObjectType | null | undefined): string[] =>
@@ -82,6 +85,32 @@ describe('Schema GraphQL', () => {
       'fullName',
       'info',
       'photoUrl',
+    ]);
+  });
+
+  it('publica Product con sus enums y su ubicación', () => {
+    const product = schema.getType('Product') as GraphQLObjectType;
+    expect(fieldsOf(product)).toEqual(
+      expect.arrayContaining([
+        'id',
+        'title',
+        'price',
+        'condition',
+        'status',
+        'location',
+        'neighborhoodId',
+        'photoUrl',
+      ]),
+    );
+    expect(product.getFields().location.type.toString()).toBe('GeoPoint!');
+    const enumValues = (name: string): string[] =>
+      (schema.getType(name) as GraphQLEnumType).getValues().map((v) => v.name);
+    expect(enumValues('ProductCondition')).toEqual(['NEW', 'LIKE_NEW', 'USED']);
+    expect(enumValues('ProductStatus')).toEqual([
+      'AVAILABLE',
+      'RESERVED',
+      'SOLD',
+      'REMOVED',
     ]);
   });
 
