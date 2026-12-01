@@ -1,13 +1,17 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
 import { ValidRoles } from '../enums/valid-roles.enum';
 import { VerificationStatus } from '../enums/verification-status';
+import { UserProfileInterface } from './user-profile.interface';
 
 /**
  * Perfil completo de una cuenta. Solo se publica lo declarado aquí: nunca
  * `password` ni `tokenVersion`.
  */
-@ObjectType('User', { description: 'Perfil completo de una cuenta.' })
-export class UserType {
+@ObjectType('User', {
+  description: 'Perfil completo de una cuenta.',
+  implements: () => [UserProfileInterface],
+})
+export class UserType implements UserProfileInterface {
   @Field(() => ID, { description: 'Identificador único.' })
   id: string;
 

@@ -2,11 +2,13 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ApolloDriverConfig } from '@nestjs/apollo';
 import { Request } from 'express';
 import { formatError } from '../common/errors/format-error';
-import { PublicUserType } from '../user/types/public-user.type';
+import type { Loaders } from '../common/loaders/loaders.service';
 
 /** Contexto disponible en cada operación GraphQL. */
 export interface GraphqlContext {
   req: Request;
+  /** DataLoader de esta petición (ver LoadersService). */
+  loaders: Loaders;
 }
 
 type ApolloPlugin = NonNullable<ApolloDriverConfig['plugins']>[number];
@@ -21,14 +23,21 @@ function sandboxPlugin(): ApolloPlugin {
   }) as unknown as ApolloPlugin;
 }
 
+/**
+ * Crea el contexto de cada petición: la request y sus loaders nuevos. Se arma
+ * en AppModule porque necesita LoadersService, que Nest inyecta.
+ */
+export function createContext(loadersService: {
+  create(): Loaders;
+}): ({ req }: { req: Request }) => GraphqlContext {
+  return ({ req }) => ({ req, loaders: loadersService.create() });
+}
+
 /** Configuración de Apollo en modo code-first. */
-export const graphqlConfig: Omit<ApolloDriverConfig, 'driver'> = {
+export const graphqlConfig: Omit<ApolloDriverConfig, 'driver' | 'context'> = {
   autoSchemaFile: 'schema.gql',
   sortSchema: true,
-  // Publica estos tipos aunque todavía ninguna operación los devuelva.
-  buildSchemaOptions: { orphanedTypes: [PublicUserType] },
   path: '/graphql',
-  context: ({ req }: GraphqlContext): GraphqlContext => ({ req }),
   // Apollo Sandbox e introspección quedan activos para poder revisar la API.
   formatError,
   // Las excepciones HTTP las traduce formatError, no el transformador de Nest.

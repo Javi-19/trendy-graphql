@@ -2,6 +2,23 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""Cambios del superadmin sobre otra cuenta."""
+input AdminUpdateUserInput {
+  """Nuevo correo, único, de máximo 254 caracteres."""
+  email: String
+
+  """
+  Nombre de 2 a 100 caracteres. No se puede cambiar con la identidad verificada o en revisión.
+  """
+  fullName: String
+
+  """Presentación de hasta 300 caracteres."""
+  info: String
+
+  """URL http(s) o data URL JPEG/PNG/WebP. null quita la foto."""
+  photoUrl: String
+}
+
 """Token de acceso y usuario autenticado."""
 type AuthPayload {
   """JWT para el header Authorization: Bearer <token>."""
@@ -29,10 +46,80 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+"""Datos para publicar un producto."""
+input CreateProductInput {
+  """Indica si se acepta trueque; por defecto false."""
+  acceptsBarter: Boolean
+
+  """Categoría, de máximo 60 caracteres."""
+  category: String!
+
+  """Estado físico."""
+  condition: ProductCondition!
+
+  """Descripción, de máximo 1000 caracteres."""
+  description: String!
+
+  """Peso estimado en kilogramos (mayor que 0, hasta 100 000)."""
+  estimatedWeightKg: Float
+
+  """Ubicación del producto."""
+  location: GeoPointInput!
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String!
+
+  """
+  Foto: URL http(s), imagen como data URL o ruta del catálogo de ejemplo.
+  """
+  photoUrl: String
+
+  """
+  Precio en pesos, entero mayor o igual que 0; si se omite es 0 (donación o trueque).
+  """
+  price: Int
+
+  """Título, de 3 a 80 caracteres."""
+  title: String!
+}
+
+"""Datos para que el superadmin cree una cuenta."""
+input CreateUserInput {
+  """Correo único, de máximo 254 caracteres."""
+  email: String!
+
+  """Nombre completo, de 2 a 100 caracteres."""
+  fullName: String!
+
+  """Contraseña de 8 a 12 caracteres."""
+  password: String!
+
+  """Roles de la cuenta: al menos uno y sin repetir."""
+  roles: [Role!]!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+"""Ubicación en grados decimales."""
+type GeoPoint {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+}
+
+"""Ubicación en grados decimales."""
+input GeoPointInput {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+}
 
 """Credenciales para iniciar sesión."""
 input LoginInput {
@@ -54,6 +141,43 @@ type Mutation {
   """
   changePassword(input: ChangePasswordInput!): Boolean!
 
+  """
+  Reemplaza los roles de una cuenta. FORBIDDEN si el ADMIN intenta quitarse su propio rol de ADMIN. Solo ADMIN.
+  """
+  changeUserRoles(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Roles que reemplazan a los actuales: al menos uno y sin repetir."""
+    roles: [Role!]!
+  ): User!
+
+  """
+  Publica un producto; el vendedor es el usuario autenticado y queda AVAILABLE.
+  """
+  createProduct(input: CreateProductInput!): Product!
+
+  """
+  Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
+  """
+  createUser(input: CreateUserInput!): User!
+
+  """
+  Retira un producto (borrado lógico). Solo su dueño, un ADMIN o un MODERATOR. CONFLICT si está reservado con una transacción activa; NOT_FOUND si no existe o ya fue retirado.
+  """
+  deleteProduct(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
+
+  """
+  Elimina una cuenta de forma lógica: queda desactivada y sus productos, transacciones y reseñas se conservan. NOT_FOUND si no existe; FORBIDDEN si el ADMIN se elimina a sí mismo. Solo ADMIN.
+  """
+  deleteUser(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
+
   """Inicia sesión. UNAUTHENTICATED si las credenciales no son válidas."""
   login(input: LoginInput!): AuthPayload!
 
@@ -67,12 +191,218 @@ type Mutation {
   """
   register(input: RegisterInput!): AuthPayload!
 
+  """
+  Activa o desactiva una cuenta. Desactivarla invalida todos sus tokens. FORBIDDEN si el ADMIN se desactiva a sí mismo. Solo ADMIN.
+  """
+  setUserActive(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """true reactiva la cuenta; false la desactiva."""
+    isActive: Boolean!
+  ): User!
+
+  """
+  Marca o desmarca un producto como favorito del usuario autenticado y lo devuelve con isFavorite actualizado. NOT_FOUND si no existe o fue retirado.
+  """
+  toggleFavorite(
+    """Producto que se marca o desmarca."""
+    productId: ID!
+  ): Product!
+
   """Actualiza el propio perfil."""
   updateMe(input: UpdateMeInput!): User!
+
+  """
+  Edita un producto AVAILABLE. Solo su dueño, un ADMIN o un MODERATOR (FORBIDDEN para los demás). CONFLICT si está reservado o vendido; NOT_FOUND si no existe o fue retirado.
+  """
+  updateProduct(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: UpdateProductInput!
+  ): Product!
+
+  """
+  Edita el nombre, la presentación, la foto o el correo de una cuenta. NOT_FOUND si no existe; CONFLICT si el correo está en uso. Solo ADMIN.
+  """
+  updateUser(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: AdminUpdateUserInput!
+  ): User!
+}
+
+"""Punto y radio para buscar productos cercanos."""
+input NearInput {
+  """Latitud, entre -90 y 90."""
+  lat: Float!
+
+  """Longitud, entre -180 y 180."""
+  lng: Float!
+
+  """Radio en kilómetros, de 0.1 a 50."""
+  radius: Float! = 5
+}
+
+"""Página de productos."""
+type PaginatedProducts {
+  """Elementos de la página."""
+  items: [Product!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Página de usuarios con sus datos públicos."""
+type PaginatedPublicUsers {
+  """Elementos de la página."""
+  items: [PublicUser!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Página de usuarios con su perfil completo (administración)."""
+type PaginatedUsers {
+  """Elementos de la página."""
+  items: [User!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Producto publicado en el marketplace."""
+type Product {
+  """Indica si el vendedor acepta trueque."""
+  acceptsBarter: Boolean!
+
+  """Categoría del producto."""
+  category: String!
+
+  """Estado físico."""
+  condition: ProductCondition!
+
+  """Fecha de publicación."""
+  createdAt: DateTime!
+
+  """Descripción del producto."""
+  description: String!
+
+  """Distancia en kilómetros; solo si se buscó con near."""
+  distanceKm: Float
+
+  """Peso estimado en kilogramos, para el impacto ambiental."""
+  estimatedWeightKg: Float
+
+  """Cantidad de usuarios que marcaron el producto como favorito."""
+  favoritesCount: Int!
+
+  """Identificador único."""
+  id: ID!
+
+  """Indica si el usuario autenticado tiene este producto en favoritos."""
+  isFavorite: Boolean!
+
+  """Ubicación del producto."""
+  location: GeoPoint!
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String!
+
+  """URL de la foto."""
+  photoUrl: String
+
+  """Precio en pesos; 0 si es donación o trueque."""
+  price: Float!
+
+  """Vendedor del producto (datos públicos)."""
+  seller: PublicUser!
+
+  """Identificador del vendedor."""
+  sellerId: ID!
+
+  """Estado de la publicación."""
+  status: ProductStatus!
+
+  """Título del producto."""
+  title: String!
+
+  """Fecha de la última modificación."""
+  updatedAt: DateTime!
+
+  """Cantidad de visitas."""
+  viewsCount: Int!
+}
+
+"""Estado físico del producto."""
+enum ProductCondition {
+  """Usado, pero como nuevo."""
+  LIKE_NEW
+
+  """Nuevo, sin usar."""
+  NEW
+
+  """Usado, con señales de uso."""
+  USED
+}
+
+"""Orden del catálogo de productos."""
+enum ProductSort {
+  """Más cercanos primero; requiere near."""
+  DISTANCE
+
+  """Más favoritos y visitas primero."""
+  POPULAR
+
+  """Precio de menor a mayor."""
+  PRICE_ASC
+
+  """Precio de mayor a menor."""
+  PRICE_DESC
+
+  """Más recientes primero (por defecto)."""
+  RECENT
+}
+
+"""Estado de la publicación."""
+enum ProductStatus {
+  """Disponible en el catálogo."""
+  AVAILABLE
+
+  """Retirado (borrado lógico)."""
+  REMOVED
+
+  """Reservado por una transacción en curso."""
+  RESERVED
+
+  """Vendido o intercambiado."""
+  SOLD
 }
 
 """Datos públicos de un usuario."""
-type PublicUser {
+type PublicUser implements UserProfile {
   """Avatar elegido."""
   avatar: String
 
@@ -91,6 +421,17 @@ type PublicUser {
   """Foto de perfil."""
   photoUrl: String
 
+  """
+  Productos disponibles del usuario, del más reciente al más antiguo, paginados.
+  """
+  products(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
+
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!
 
@@ -102,8 +443,130 @@ type PublicUser {
 }
 
 type Query {
+  """
+  Perfil completo de cualquier cuenta, incluso desactivada. NOT_FOUND si no existe. Solo ADMIN y MODERATOR.
+  """
+  adminUser(
+    """Identificador (UUID)."""
+    id: ID!
+  ): User!
+
+  """
+  Lista paginada de todas las cuentas con su perfil completo (correo, roles, estado). Filtra por rol, estado activo, verificación y texto en el correo o el nombre. Solo ADMIN y MODERATOR.
+  """
+  adminUsers(
+    """true: solo cuentas activas; false: solo desactivadas."""
+    isActive: Boolean
+
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo usuarios que tienen este rol."""
+    role: Role
+
+    """
+    Texto que debe aparecer en el correo o en el nombre (máximo 100 caracteres).
+    """
+    search: String
+
+    """Solo usuarios con este estado de verificación."""
+    verificationStatus: VerificationStatus
+  ): PaginatedUsers!
+
   """Perfil del usuario autenticado."""
   me: User!
+
+  """
+  Mis productos favoritos, del más reciente al más antiguo; no incluye los retirados.
+  """
+  myFavorites(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
+
+  """
+  Mis publicaciones en cualquier estado, incluidas las retiradas, de la más reciente a la más antigua.
+  """
+  myProducts(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
+
+  """
+  Detalle de un producto publicado; suma una visita. NOT_FOUND si no existe o fue retirado.
+  """
+  product(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Product!
+
+  """
+  Catálogo de productos disponibles, con filtros por texto, barrio, categoría, condición y precio, búsqueda por cercanía (near), orden y paginación.
+  """
+  products(
+    """Solo de esta categoría."""
+    category: String
+
+    """Solo con este estado físico."""
+    condition: ProductCondition
+
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Precio máximo; debe ser mayor o igual que minPrice."""
+    maxPrice: Int
+
+    """Precio mínimo."""
+    minPrice: Int
+
+    """Solo productos dentro del radio; agrega distanceKm a cada resultado."""
+    near: NearInput
+
+    """Solo de este barrio."""
+    neighborhoodId: String
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Texto que debe aparecer en el título o la descripción."""
+    search: String
+
+    """Orden de los resultados; DISTANCE requiere near."""
+    sort: ProductSort! = RECENT
+  ): PaginatedProducts!
+
+  """
+  Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.
+  """
+  user(
+    """Identificador (UUID)."""
+    id: ID!
+  ): PublicUser!
+
+  """
+  Lista paginada de usuarios activos con sus datos públicos (sin correo ni roles). Busca solo por nombre.
+  """
+  users(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """
+    Texto que debe aparecer en el nombre (máximo 100 caracteres). No busca por correo.
+    """
+    search: String
+  ): PaginatedPublicUsers!
 }
 
 """Datos para crear una cuenta."""
@@ -147,8 +610,45 @@ input UpdateMeInput {
   photoUrl: String
 }
 
+"""Cambios a un producto publicado."""
+input UpdateProductInput {
+  """Indica si se acepta trueque; por defecto false."""
+  acceptsBarter: Boolean
+
+  """Categoría, de máximo 60 caracteres."""
+  category: String
+
+  """Estado físico."""
+  condition: ProductCondition
+
+  """Descripción, de máximo 1000 caracteres."""
+  description: String
+
+  """Peso estimado en kilogramos (mayor que 0, hasta 100 000)."""
+  estimatedWeightKg: Float
+
+  """Ubicación del producto."""
+  location: GeoPointInput
+
+  """Barrio del producto (filtro hiperlocal)."""
+  neighborhoodId: String
+
+  """
+  Foto: URL http(s), imagen como data URL o ruta del catálogo de ejemplo.
+  """
+  photoUrl: String
+
+  """
+  Precio en pesos, entero mayor o igual que 0; si se omite es 0 (donación o trueque).
+  """
+  price: Int
+
+  """Título, de 3 a 80 caracteres."""
+  title: String
+}
+
 """Perfil completo de una cuenta."""
-type User {
+type User implements UserProfile {
   """Avatar elegido."""
   avatar: String
 
@@ -173,6 +673,17 @@ type User {
   """Foto de perfil."""
   photoUrl: String
 
+  """
+  Productos disponibles del usuario, del más reciente al más antiguo, paginados.
+  """
+  products(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
+
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!
 
@@ -195,10 +706,25 @@ type User {
   verificationStatus: VerificationStatus!
 }
 
+"""Datos básicos que comparten el perfil completo y el público."""
+interface UserProfile {
+  """Avatar elegido."""
+  avatar: String
+
+  """Nombre completo."""
+  fullName: String!
+
+  """Identificador único."""
+  id: ID!
+
+  """Promedio de calificaciones recibidas."""
+  ratingAverage: Float!
+}
+
 """Estado de la verificación de identidad de un usuario."""
 enum VerificationStatus {
   PENDING
   REJECTED
   UNVERIFIED
   VERIFIED
-}
+}

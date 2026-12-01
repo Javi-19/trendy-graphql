@@ -1,4 +1,5 @@
 import dataSource from '../database/data-source';
+import { seedProductCatalog } from './seed-products';
 import { seedUserAccounts } from './seed-users';
 
 /** Carga los datos de prueba en una sola transacción. */
@@ -9,6 +10,7 @@ async function seed(): Promise<void> {
     // Los módulos siguientes agregan aquí sus datos, después de los usuarios.
     await dataSource.transaction(async (manager) => {
       await seedUserAccounts(manager);
+      await seedProductCatalog(manager);
     });
   } finally {
     await dataSource.destroy();

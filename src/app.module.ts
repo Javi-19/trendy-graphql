@@ -5,8 +5,11 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { typeOrmConfig } from './database/typeorm.config';
-import { graphqlConfig } from './graphql/graphql.config';
+import { LoadersModule } from './common/loaders/loaders.module';
+import { LoadersService } from './common/loaders/loaders.service';
+import { createContext, graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
+import { ProductModule } from './product/product.module';
 import { UserModule } from './user/user.module';
 
 /** Módulo raíz de la aplicación. */
@@ -17,12 +20,19 @@ import { UserModule } from './user/user.module';
       inject: [ConfigService],
       useFactory: typeOrmConfig,
     }),
-    GraphQLModule.forRoot<ApolloDriverConfig>({
+    LoadersModule,
+    GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
-      ...graphqlConfig,
+      imports: [LoadersModule],
+      inject: [LoadersService],
+      useFactory: (loadersService: LoadersService) => ({
+        ...graphqlConfig,
+        context: createContext(loadersService),
+      }),
     }),
     UserModule,
     AuthModule,
+    ProductModule,
   ],
   controllers: [HealthController],
 })

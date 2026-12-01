@@ -39,13 +39,16 @@ Permisos previstos en el plan. Marcar como implementado en cada commit.
 
 | Operación | Invitado | USER | MODERATOR | ADMIN | Estado |
 | --- | :-: | :-: | :-: | :-: | --- |
-| `users`, `user` | No | Sí | Sí | Sí | Pendiente |
-| `adminUsers`, `adminUser` | No | No | Sí | Sí | Pendiente |
-| `createUser`, `updateUser`, `changeUserRoles` | No | No | No | Sí | Pendiente |
-| `deleteUser`, `setUserActive` | No | No | No | Sí | Pendiente |
-| `products`, `product`, `myProducts`, `createProduct` | No | Sí | Sí | Sí | Pendiente |
-| `updateProduct`, `deleteProduct` | No | Solo dueño | Sí | Sí | Pendiente |
-| `toggleFavorite`, `myFavorites` | No | Sí | Sí | Sí | Pendiente |
+| `users`, `user` | No | Sí | Sí | Sí | Implementado (B1) |
+| `adminUsers`, `adminUser` | No | No | Sí | Sí | Implementado (B2) |
+| `createUser` | No | No | No | Sí | Implementado (B3) |
+| `updateUser`, `changeUserRoles` | No | No | No | Sí | Implementado (B4) |
+| `deleteUser`, `setUserActive` | No | No | No | Sí | Implementado (B5) |
+| `products`, `product`, `myProducts` | No | Sí | Sí | Sí | Implementado (B8) |
+| `createProduct` | No | Sí | Sí | Sí | Implementado (B9) |
+| `updateProduct`, `deleteProduct` | No | Solo dueño | Sí | Sí | Implementado (B9) |
+| `Product.seller`, `Product.favoritesCount`, `User.products` | No | Sí | Sí | Sí | Implementado (B11) |
+| `toggleFavorite`, `myFavorites` | No | Sí | Sí | Sí | Implementado (B10) |
 
 ## Matriz: transacciones, reseñas y moderación (fase 3)
 
