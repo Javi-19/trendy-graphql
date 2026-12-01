@@ -1,0 +1,137 @@
+# Operaciones de usuarios. Todas piden el encabezado
+# Authorization: Bearer <token>. Los fragments están en fragments.graphql.
+
+# --- Mi cuenta (cualquier usuario autenticado) ---
+
+query Me {
+  me {
+    ...UserSelf
+  }
+}
+
+# Variables:
+# { "input": { "fullName": "Ana María Gómez", "info": "Vendo lo que ya no uso", "avatar": "bici:#FCBF49" } }
+mutation UpdateMe($input: UpdateMeInput!) {
+  updateMe(input: $input) {
+    ...UserSelf
+  }
+}
+
+# Variables:
+# { "input": { "currentPassword": "Ana12345", "newPassword": "Ana123456" } }
+mutation ChangePassword($input: ChangePasswordInput!) {
+  changePassword(input: $input)
+}
+
+# Variables:
+# { "input": { "currentPassword": "Ana12345", "newEmail": "ana.nueva@trendy.local" } }
+mutation ChangeEmail($input: ChangeEmailInput!) {
+  changeEmail(input: $input) {
+    ...UserSelf
+  }
+}
+
+# --- Otros usuarios (cualquier usuario autenticado) ---
+
+# Variables:
+# { "page": 1, "limit": 20, "search": "ana" }
+query Users($page: Int! = 1, $limit: Int! = 20, $search: String) {
+  users(page: $page, limit: $limit, search: $search) {
+    ...UserPublicPage
+  }
+}
+
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333" }
+query User($id: ID!) {
+  user(id: $id) {
+    ...UserPublicProfile
+  }
+}
+
+# Productos disponibles de un usuario (relación User.products).
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333", "page": 1, "limit": 10 }
+query UserProducts($id: ID!, $page: Int! = 1, $limit: Int! = 20) {
+  user(id: $id) {
+    ...UserBasic
+    products(page: $page, limit: $limit) {
+      ...ProductPage
+    }
+  }
+}
+
+# --- Administración (ADMIN y MODERATOR, salvo que se indique) ---
+
+# Variables:
+# { "page": 1, "limit": 20, "role": "USER", "isActive": true, "search": "ana" }
+query AdminUsers(
+  $page: Int! = 1
+  $limit: Int! = 20
+  $role: Role
+  $isActive: Boolean
+  $verificationStatus: VerificationStatus
+  $search: String
+) {
+  adminUsers(
+    page: $page
+    limit: $limit
+    role: $role
+    isActive: $isActive
+    verificationStatus: $verificationStatus
+    search: $search
+  ) {
+    ...UserAdminPage
+  }
+}
+
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333" }
+query AdminUser($id: ID!) {
+  adminUser(id: $id) {
+    ...UserAdmin
+  }
+}
+
+# Solo ADMIN.
+# Variables:
+# { "input": { "email": "moderadora@trendy.local", "fullName": "Nueva Moderadora", "password": "Mod12345", "roles": ["USER", "MODERATOR"] } }
+mutation CreateUser($input: CreateUserInput!) {
+  createUser(input: $input) {
+    ...UserAdmin
+  }
+}
+
+# Solo ADMIN.
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333", "input": { "fullName": "Ana M. Gómez", "info": "Cuenta revisada" } }
+mutation UpdateUser($id: ID!, $input: AdminUpdateUserInput!) {
+  updateUser(id: $id, input: $input) {
+    ...UserAdmin
+  }
+}
+
+# Solo ADMIN.
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333", "roles": ["USER", "MODERATOR"] }
+mutation ChangeUserRoles($id: ID!, $roles: [Role!]!) {
+  changeUserRoles(id: $id, roles: $roles) {
+    ...UserAdmin
+  }
+}
+
+# Solo ADMIN.
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333", "isActive": false }
+mutation SetUserActive($id: ID!, $isActive: Boolean!) {
+  setUserActive(id: $id, isActive: $isActive) {
+    ...UserAdmin
+  }
+}
+
+# Solo ADMIN. Borrado lógico: la cuenta queda desactivada.
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333" }
+mutation DeleteUser($id: ID!) {
+  deleteUser(id: $id)
+}

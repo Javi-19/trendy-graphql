@@ -192,4 +192,15 @@ describe('Schema GraphQL', () => {
       'search',
     ]);
   });
+
+  it('User y PublicUser implementan UserProfile, así un fragment sirve para ambos', () => {
+    const profile = schema.getType('UserProfile');
+    expect(fieldsOf(profile as GraphQLObjectType)).toEqual(
+      expect.arrayContaining(['id', 'fullName', 'avatar', 'ratingAverage']),
+    );
+    for (const name of ['User', 'PublicUser']) {
+      const type = schema.getType(name) as GraphQLObjectType;
+      expect(type.getInterfaces().map((i) => i.name)).toContain('UserProfile');
+    }
+  });
 });

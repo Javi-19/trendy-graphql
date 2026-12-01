@@ -402,7 +402,7 @@ enum ProductStatus {
 }
 
 """Datos públicos de un usuario."""
-type PublicUser {
+type PublicUser implements UserProfile {
   """Avatar elegido."""
   avatar: String
 
@@ -648,7 +648,7 @@ input UpdateProductInput {
 }
 
 """Perfil completo de una cuenta."""
-type User {
+type User implements UserProfile {
   """Avatar elegido."""
   avatar: String
 
@@ -704,6 +704,21 @@ type User {
 
   """Estado de verificación."""
   verificationStatus: VerificationStatus!
+}
+
+"""Datos básicos que comparten el perfil completo y el público."""
+interface UserProfile {
+  """Avatar elegido."""
+  avatar: String
+
+  """Nombre completo."""
+  fullName: String!
+
+  """Identificador único."""
+  id: ID!
+
+  """Promedio de calificaciones recibidas."""
+  ratingAverage: Float!
 }
 
 """Estado de la verificación de identidad de un usuario."""
