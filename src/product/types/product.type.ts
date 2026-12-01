@@ -5,7 +5,8 @@ import { GeoPointType } from './geo-point.type';
 
 /**
  * Producto publicado. `location` se guarda como GeoJSON y el resolver lo
- * entrega como { lat, lng }; `seller` y `favoritesCount` se resuelven aparte.
+ * entrega como { lat, lng }; `isFavorite` se calcula para el usuario de la petición; `seller` y
+ * `favoritesCount` se resuelven aparte.
  */
 @ObjectType('Product', { description: 'Producto publicado en el marketplace.' })
 export class ProductType {
@@ -58,6 +59,12 @@ export class ProductType {
     description: 'Distancia en kilómetros; solo si se buscó con near.',
   })
   distanceKm?: number;
+
+  @Field({
+    description:
+      'Indica si el usuario autenticado tiene este producto en favoritos.',
+  })
+  isFavorite: boolean;
 
   @Field(() => Int, { description: 'Cantidad de visitas.' })
   viewsCount: number;

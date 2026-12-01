@@ -16,6 +16,9 @@ describe('ProductResolver', () => {
     create: jest.fn(),
     update: jest.fn(),
     remove: jest.fn(),
+    toggleFavorite: jest.fn(),
+    findFavorites: jest.fn(),
+    isFavorite: jest.fn(),
   };
   const resolver = new ProductResolver(
     productService as unknown as ProductService,
@@ -90,6 +93,33 @@ describe('ProductResolver', () => {
       ResolverMethod(method),
     ) as unknown[];
     expect(guards).toHaveLength(2);
+  });
+
+  it('toggleFavorite usa el usuario autenticado', () => {
+    void resolver.toggleFavorite({ id: 'user-1' } as User, { productId: 'p1' });
+    expect(productService.toggleFavorite).toHaveBeenCalledWith('p1', 'user-1');
+  });
+
+  it('myFavorites pide los favoritos del usuario autenticado', () => {
+    const pagination = new PaginationArgs();
+    void resolver.myFavorites({ id: 'user-1' } as User, pagination);
+    expect(productService.findFavorites).toHaveBeenCalledWith(
+      'user-1',
+      pagination,
+    );
+  });
+
+  it('isFavorite se calcula para el usuario de la petición', () => {
+    void resolver.isFavorite({ id: 'p1' } as Product, { id: 'user-1' } as User);
+    expect(productService.isFavorite).toHaveBeenCalledWith('p1', 'user-1');
+  });
+
+  it('toggleFavorite y myFavorites exigen autenticación', () => {
+    for (const name of ['toggleFavorite', 'myFavorites'] as const) {
+      expect(
+        Reflect.getMetadata(GUARDS_METADATA, ProductResolver.prototype[name]),
+      ).toBeDefined();
+    }
   });
 });
 

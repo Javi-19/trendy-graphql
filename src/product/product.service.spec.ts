@@ -71,6 +71,7 @@ describe('ProductService', () => {
       Promise.resolve({ id: 'new-1', ...value }),
     ),
     update: jest.fn(),
+    manager: { createQueryBuilder: jest.fn() },
   };
   let ttl: string | undefined;
 
@@ -369,6 +370,133 @@ describe('ProductService', () => {
         take: 5,
       });
       expect(result).toMatchObject({ total: 7, page: 2, limit: 5 });
+    });
+  });
+
+  describe('favoritos', () => {
+    const makeChain = (result: object) => {
+      const chain: Record<string, jest.Mock> = {};
+      for (const m of [
+        'delete',
+        'from',
+        'where',
+        'insert',
+        'into',
+        'values',
+        'orIgnore',
+      ]) {
+        chain[m] = jest.fn().mockReturnValue(chain);
+      }
+      chain.execute = jest.fn().mockResolvedValue(result);
+      return chain;
+    };
+
+    describe('toggleFavorite', () => {
+      it('desmarca cuando ya era favorito y no inserta', async () => {
+        // Arrange
+        const product = makeProduct();
+        repository.findOneBy.mockResolvedValue(product);
+        const del = makeChain({ affected: 1 });
+        repository.manager.createQueryBuilder.mockReturnValueOnce(del);
+
+        // Act
+        const result = await service.toggleFavorite('p1', 'u1');
+
+        // Assert
+        expect(result).toBe(product);
+        expect(del.from).toHaveBeenCalledWith('product_favorites');
+        expect(repository.manager.createQueryBuilder).toHaveBeenCalledTimes(1);
+      });
+
+      it('marca con ON CONFLICT DO NOTHING cuando no era favorito', async () => {
+        // Arrange
+        repository.findOneBy.mockResolvedValue(makeProduct());
+        const del = makeChain({ affected: 0 });
+        const ins = makeChain({});
+        repository.manager.createQueryBuilder
+          .mockReturnValueOnce(del)
+          .mockReturnValueOnce(ins);
+
+        // Act
+        await service.toggleFavorite('p1', 'u1');
+
+        // Assert
+        expect(ins.values).toHaveBeenCalledWith({
+          productId: 'p1',
+          userId: 'u1',
+        });
+        expect(ins.orIgnore).toHaveBeenCalled();
+      });
+
+      it('lanza NOT_FOUND si el producto no existe o fue retirado', async () => {
+        repository.findOneBy.mockResolvedValueOnce(null);
+        await expect(service.toggleFavorite('x', 'u1')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        repository.findOneBy.mockResolvedValueOnce(
+          makeProduct({ status: ProductStatus.REMOVED }),
+        );
+        await expect(service.toggleFavorite('p1', 'u1')).rejects.toBeInstanceOf(
+          NotFoundException,
+        );
+        expect(repository.manager.createQueryBuilder).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('findFavorites', () => {
+      it('lista solo los favoritos del usuario sin retirados, paginados', async () => {
+        // Arrange
+        const favQb: Record<string, jest.Mock> = {};
+        for (const m of [
+          'innerJoin',
+          'where',
+          'orderBy',
+          'addOrderBy',
+          'skip',
+          'take',
+        ]) {
+          favQb[m] = jest.fn().mockReturnValue(favQb);
+        }
+        favQb.getManyAndCount = jest
+          .fn()
+          .mockResolvedValue([[makeProduct()], 3]);
+        repository.createQueryBuilder.mockReturnValue(favQb);
+        const pagination = Object.assign(new PaginationArgs(), {
+          page: 2,
+          limit: 1,
+        });
+
+        // Act
+        const result = await service.findFavorites('u1', pagination);
+
+        // Assert
+        expect(favQb.innerJoin).toHaveBeenCalledWith(
+          'product.favoritedBy',
+          'fan',
+          'fan.id = :userId',
+          { userId: 'u1' },
+        );
+        expect(favQb.where).toHaveBeenCalledWith('product.status != :removed', {
+          removed: ProductStatus.REMOVED,
+        });
+        expect(favQb.skip).toHaveBeenCalledWith(1);
+        expect(result).toMatchObject({ total: 3, page: 2, limit: 1 });
+      });
+    });
+
+    describe('isFavorite', () => {
+      it('es true solo si existe la fila del usuario', async () => {
+        const countQb: Record<string, jest.Mock> = {};
+        countQb.innerJoin = jest.fn().mockReturnValue(countQb);
+        countQb.where = jest.fn().mockReturnValue(countQb);
+        countQb.getCount = jest
+          .fn()
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(0);
+        repository.createQueryBuilder.mockReturnValue(countQb);
+        expect(await service.isFavorite('p1', 'u1')).toBe(true);
+        expect(await service.isFavorite('p1', 'u1')).toBe(false);
+      });
     });
   });
 

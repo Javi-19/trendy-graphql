@@ -13,6 +13,7 @@ import { PaginationArgs } from '../common/args/pagination.args';
 import { IPaginated } from '../common/types/paginated.type';
 import { User } from '../user/entities/user.entity';
 import { ProductsArgs } from './args/products.args';
+import { ToggleFavoriteArgs } from './args/toggle-favorite.args';
 import { UpdateProductArgs } from './args/update-product.args';
 import { Product } from './entities/product.entity';
 import { CreateProductInput } from './inputs/create-product.input';
@@ -92,6 +93,43 @@ export class ProductResolver {
   ): Promise<boolean> {
     await this.productService.remove(id, user);
     return true;
+  }
+
+  @Mutation(() => ProductType, {
+    description:
+      'Marca o desmarca un producto como favorito del usuario autenticado y lo devuelve con isFavorite actualizado. NOT_FOUND si no existe o fue retirado.',
+  })
+  @Auth()
+  async toggleFavorite(
+    @CurrentUser() user: User,
+    @Args() { productId }: ToggleFavoriteArgs,
+  ): Promise<Product> {
+    return this.productService.toggleFavorite(productId, user.id);
+  }
+
+  @Query(() => PaginatedProductsType, {
+    description:
+      'Mis productos favoritos, del más reciente al más antiguo; no incluye los retirados.',
+  })
+  @Auth()
+  myFavorites(
+    @CurrentUser() user: User,
+    @Args() args: PaginationArgs,
+  ): Promise<IPaginated<Product>> {
+    return this.productService.findFavorites(user.id, args);
+  }
+
+  /**
+   * Calculado para el usuario de la petición; no entra en la caché del feed.
+   * Sin @Auth(): el guard ya corrió en la operación raíz y repetirlo haría una
+   * consulta de usuario por cada producto de la lista.
+   */
+  @ResolveField(() => Boolean)
+  isFavorite(
+    @Parent() product: Product,
+    @CurrentUser() user: User,
+  ): Promise<boolean> {
+    return this.productService.isFavorite(product.id, user.id);
   }
 
   /** La base guarda GeoJSON ([lng, lat]); la API entrega { lat, lng }. */

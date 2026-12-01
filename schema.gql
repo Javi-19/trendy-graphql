@@ -202,6 +202,14 @@ type Mutation {
     isActive: Boolean!
   ): User!
 
+  """
+  Marca o desmarca un producto como favorito del usuario autenticado y lo devuelve con isFavorite actualizado. NOT_FOUND si no existe o fue retirado.
+  """
+  toggleFavorite(
+    """Producto que se marca o desmarca."""
+    productId: ID!
+  ): Product!
+
   """Actualiza el propio perfil."""
   updateMe(input: UpdateMeInput!): User!
 
@@ -310,6 +318,9 @@ type Product {
 
   """Identificador único."""
   id: ID!
+
+  """Indica si el usuario autenticado tiene este producto en favoritos."""
+  isFavorite: Boolean!
 
   """Ubicación del producto."""
   location: GeoPoint!
@@ -450,6 +461,17 @@ type Query {
 
   """Perfil del usuario autenticado."""
   me: User!
+
+  """
+  Mis productos favoritos, del más reciente al más antiguo; no incluye los retirados.
+  """
+  myFavorites(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedProducts!
 
   """
   Mis publicaciones en cualquier estado, incluidas las retiradas, de la más reciente a la más antigua.

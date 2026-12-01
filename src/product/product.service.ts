@@ -197,6 +197,69 @@ export class ProductService {
     return { items, total, page, limit };
   }
 
+  /**
+   * Alterna el favorito del usuario y devuelve el producto. Primero intenta
+   * borrar la fila (product_favorites) y, si no había, la inserta con
+   * ON CONFLICT DO NOTHING: dos peticiones simultáneas no duplican ni fallan.
+   * Los favoritos son por usuario, así que no tocan la caché del catálogo.
+   */
+  async toggleFavorite(productId: string, userId: string): Promise<Product> {
+    const product = await this.getPublished(productId);
+    const manager = this.productRepository.manager;
+
+    const removed = await manager
+      .createQueryBuilder()
+      .delete()
+      .from('product_favorites')
+      .where('"productId" = :productId AND "userId" = :userId', {
+        productId,
+        userId,
+      })
+      .execute();
+
+    if (!removed.affected) {
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into('product_favorites', ['productId', 'userId'])
+        .values({ productId, userId })
+        .orIgnore()
+        .execute();
+    }
+    return product;
+  }
+
+  /**
+   * Mis favoritos, del producto publicado más reciente al más antiguo. Los retirados (REMOVED) no se listan, pero su fila
+   * de favorito se conserva.
+   */
+  async findFavorites(
+    userId: string,
+    pagination: PaginationArgs,
+  ): Promise<IPaginated<Product>> {
+    const { page, limit } = pagination;
+    const [items, total] = await this.productRepository
+      .createQueryBuilder('product')
+      .innerJoin('product.favoritedBy', 'fan', 'fan.id = :userId', { userId })
+      .where('product.status != :removed', { removed: ProductStatus.REMOVED })
+      .orderBy('product.createdAt', 'DESC')
+      .addOrderBy('product.id', 'ASC')
+      .skip(pagination.skip)
+      .take(limit)
+      .getManyAndCount();
+    return { items, total, page, limit };
+  }
+
+  /** ¿El usuario tiene este producto en favoritos? Alimenta `isFavorite`. */
+  async isFavorite(productId: string, userId: string): Promise<boolean> {
+    const count = await this.productRepository
+      .createQueryBuilder('product')
+      .innerJoin('product.favoritedBy', 'fan', 'fan.id = :userId', { userId })
+      .where('product.id = :productId', { productId })
+      .getCount();
+    return count > 0;
+  }
+
   /** Uso interno: devuelve la entidad aunque esté SOLD o REMOVED. */
   async findById(id: string): Promise<Product> {
     const product = await this.productRepository.findOneBy({ id });
