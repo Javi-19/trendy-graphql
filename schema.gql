@@ -46,6 +46,15 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+"""Punto y fecha de encuentro de la transacción."""
+input ConfirmPointInput {
+  """Fecha y hora del encuentro (ISO 8601); debe ser futura."""
+  meetingAt: DateTime!
+
+  """Punto de encuentro (latitud y longitud)."""
+  point: GeoPointInput!
+}
+
 """Datos para publicar un producto."""
 input CreateProductInput {
   """Indica si se acepta trueque; por defecto false."""
@@ -81,6 +90,15 @@ input CreateProductInput {
 
   """Título, de 3 a 80 caracteres."""
   title: String!
+}
+
+"""Datos para iniciar la compra de un producto."""
+input CreateTransactionInput {
+  """Mensaje opcional para el vendedor (máximo 500 caracteres)."""
+  message: String
+
+  """Producto que se quiere comprar (UUID)."""
+  productId: ID!
 }
 
 """Datos para que el superadmin cree una cuenta."""
@@ -153,9 +171,25 @@ type Mutation {
   ): User!
 
   """
+  Un participante confirma el punto y la fecha (futura) de encuentro; la transacción pasa a AGREED_POINT. BAD_USER_INPUT si ya está completada o cancelada, o si la fecha no es futura; FORBIDDEN si no participa.
+  """
+  confirmMeetingPoint(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Punto y fecha acordados."""
+    input: ConfirmPointInput!
+  ): Transaction!
+
+  """
   Publica un producto; el vendedor es el usuario autenticado y queda AVAILABLE.
   """
   createProduct(input: CreateProductInput!): Product!
+
+  """
+  Inicia la compra de un producto y lo reserva; la transacción queda PENDING. NOT_FOUND si el producto no existe o fue retirado; FORBIDDEN si es propio; CONFLICT si ya está reservado o vendido.
+  """
+  createTransaction(input: CreateTransactionInput!): Transaction!
 
   """
   Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
@@ -223,6 +257,17 @@ type Mutation {
     """Cambios a aplicar."""
     input: UpdateProductInput!
   ): Product!
+
+  """
+  Cambia el estado: PENDING → CANCELLED, AGREED_POINT → COMPLETED o CANCELLED. Completar marca el producto como vendido; cancelar lo devuelve al catálogo. BAD_USER_INPUT si la transición no es válida; FORBIDDEN si no participa ni es ADMIN.
+  """
+  updateTransactionStatus(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Nuevo estado."""
+    input: UpdateTransactionStatusInput!
+  ): Transaction!
 
   """
   Edita el nombre, la presentación, la foto o el correo de una cuenta. NOT_FOUND si no existe; CONFLICT si el correo está en uso. Solo ADMIN.
@@ -774,6 +819,14 @@ input UpdateProductInput {
 
   """Título, de 3 a 80 caracteres."""
   title: String
+}
+
+"""
+Nuevo estado. Transiciones permitidas: PENDING → CANCELLED, AGREED_POINT → COMPLETED y AGREED_POINT → CANCELLED. Para pasar a AGREED_POINT se usa confirmMeetingPoint.
+"""
+input UpdateTransactionStatusInput {
+  """Estado de destino."""
+  status: TransactionStatus!
 }
 
 """Perfil completo de una cuenta."""

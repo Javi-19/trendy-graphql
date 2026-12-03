@@ -1,4 +1,11 @@
-import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { IdArgs } from '../common/args/id.args';
@@ -8,8 +15,11 @@ import { GeoPointType } from '../product/types/geo-point.type';
 import { User } from '../user/entities/user.entity';
 import { ValidRoles } from '../user/enums/valid-roles.enum';
 import { AdminTransactionsArgs } from './args/admin-transactions.args';
+import { ConfirmMeetingPointArgs } from './args/confirm-meeting-point.args';
 import { TransactionsArgs } from './args/transactions.args';
+import { UpdateTransactionStatusArgs } from './args/update-transaction-status.args';
 import { Transaction } from './entities/transaction.entity';
+import { CreateTransactionInput } from './inputs/create-transaction.input';
 import { TransactionService } from './transaction.service';
 import { PaginatedTransactionsType } from './types/paginated-transactions.type';
 import { TransactionType } from './types/transaction.type';
@@ -55,6 +65,42 @@ export class TransactionResolver {
     @Args() args: AdminTransactionsArgs,
   ): Promise<IPaginated<Transaction>> {
     return this.transactionService.findAllAdmin(args);
+  }
+
+  @Mutation(() => TransactionType, {
+    description:
+      'Inicia la compra de un producto y lo reserva; la transacción queda PENDING. NOT_FOUND si el producto no existe o fue retirado; FORBIDDEN si es propio; CONFLICT si ya está reservado o vendido.',
+  })
+  @Auth()
+  createTransaction(
+    @CurrentUser() user: User,
+    @Args('input') input: CreateTransactionInput,
+  ): Promise<Transaction> {
+    return this.transactionService.create(user, input);
+  }
+
+  @Mutation(() => TransactionType, {
+    description:
+      'Cambia el estado: PENDING → CANCELLED, AGREED_POINT → COMPLETED o CANCELLED. Completar marca el producto como vendido; cancelar lo devuelve al catálogo. BAD_USER_INPUT si la transición no es válida; FORBIDDEN si no participa ni es ADMIN.',
+  })
+  @Auth()
+  updateTransactionStatus(
+    @CurrentUser() user: User,
+    @Args() { id, input }: UpdateTransactionStatusArgs,
+  ): Promise<Transaction> {
+    return this.transactionService.updateStatus(id, user, input.status);
+  }
+
+  @Mutation(() => TransactionType, {
+    description:
+      'Un participante confirma el punto y la fecha (futura) de encuentro; la transacción pasa a AGREED_POINT. BAD_USER_INPUT si ya está completada o cancelada, o si la fecha no es futura; FORBIDDEN si no participa.',
+  })
+  @Auth()
+  confirmMeetingPoint(
+    @CurrentUser() user: User,
+    @Args() { id, input }: ConfirmMeetingPointArgs,
+  ): Promise<Transaction> {
+    return this.transactionService.confirmMeetingPoint(id, user, input);
   }
 
   /** La base guarda GeoJSON ([lng, lat]); la API entrega { lat, lng }. */
