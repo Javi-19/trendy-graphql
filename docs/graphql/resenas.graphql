@@ -1,0 +1,96 @@
+# Operaciones de reseñas (módulo 2). Todas piden el encabezado
+# Authorization: Bearer <token>. Los fragments están en fragments.graphql.
+
+# --- Consultas ---
+
+# Filtros opcionales: targetUserId (reseñado), reviewerId (autor) y transactionId.
+# Variables:
+# { "page": 1, "limit": 20, "targetUserId": "33333333-3333-4333-8333-333333333333" }
+query Reviews(
+  $page: Int! = 1
+  $limit: Int! = 20
+  $targetUserId: ID
+  $reviewerId: ID
+  $transactionId: ID
+) {
+  reviews(
+    page: $page
+    limit: $limit
+    targetUserId: $targetUserId
+    reviewerId: $reviewerId
+    transactionId: $transactionId
+  ) {
+    ...ReviewPage
+  }
+}
+
+# Variables:
+# { "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" }
+query Review($id: ID!) {
+  review(id: $id) {
+    ...ReviewFields
+    transaction {
+      ...TransactionSummary
+    }
+  }
+}
+
+# Perfil público con su calificación y las reseñas que recibió
+# (relación User.reviewsReceived).
+# Variables:
+# { "id": "33333333-3333-4333-8333-333333333333", "page": 1, "limit": 10 }
+query UserReviews($id: ID!, $page: Int! = 1, $limit: Int! = 10) {
+  user(id: $id) {
+    ...UserPublicProfile
+    reviewsReceived(page: $page, limit: $limit) {
+      ...ReviewPage
+    }
+  }
+}
+
+# Mi cuenta con todo en una sola petición: mis reseñas recibidas y mis
+# publicaciones con sus transacciones y las reseñas de cada una.
+query MyActivity {
+  me {
+    ...UserSelf
+    reviewsReceived {
+      ...ReviewPage
+    }
+  }
+  myProducts {
+    total
+    items {
+      ...ProductCard
+      transactions {
+        ...TransactionDetail
+      }
+    }
+  }
+}
+
+# --- Escritura ---
+
+# Solo sobre una transacción COMPLETED en la que participaste, una vez.
+# Variables:
+# { "input": { "transactionId": "00000000-0000-4000-8000-000000000000", "rating": 5, "comment": "Todo muy bien" } }
+mutation CreateReview($input: CreateReviewInput!) {
+  createReview(input: $input) {
+    ...ReviewFields
+  }
+}
+
+# Solo el autor o un ADMIN. Solo se envían los campos que cambian.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000", "input": { "rating": 4 } }
+mutation UpdateReview($id: ID!, $input: UpdateReviewInput!) {
+  updateReview(id: $id, input: $input) {
+    ...ReviewFields
+  }
+}
+
+# Solo el autor o un ADMIN.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000" }
+mutation DeleteReview($id: ID!) {
+  deleteReview(id: $id)
+}

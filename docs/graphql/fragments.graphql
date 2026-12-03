@@ -12,6 +12,10 @@
 #   ProductCard          -> ProductDetail, ProductPage
 #   UserAdmin            -> UserAdminPage
 #   UserPublicProfile    -> UserPublicPage
+#   UserBasic            -> UserVerification, ReviewFields
+#   ProductCard          -> TransactionSummary
+#   TransactionSummary   -> TransactionDetail, TransactionPage
+#   ReviewFields         -> TransactionDetail, ReviewPage
 
 # Datos básicos de cualquier usuario. `UserProfile` es una interfaz que
 # implementan `User` y `PublicUser`, por eso este fragment se puede expandir en
@@ -117,4 +121,84 @@ fragment UserPublicPage on PaginatedPublicUsers {
   items {
     ...UserPublicProfile
   }
+}
+
+# --- Módulo 2: transacciones y reseñas ---
+
+# Reseña con su autor y la persona reseñada.
+fragment ReviewFields on Review {
+  id
+  rating
+  comment
+  createdAt
+  reviewer {
+    ...UserBasic
+  }
+  reviewed {
+    ...UserBasic
+  }
+}
+
+# Resumen de una transacción para listas: estado, producto y participantes.
+fragment TransactionSummary on Transaction {
+  id
+  status
+  meetingAt
+  createdAt
+  product {
+    ...ProductCard
+  }
+  buyer {
+    ...UserBasic
+  }
+  seller {
+    ...UserBasic
+  }
+}
+
+# Detalle completo: encuentro, confirmaciones y reseñas.
+fragment TransactionDetail on Transaction {
+  ...TransactionSummary
+  message
+  meetingPoint {
+    lat
+    lng
+  }
+  proposedById
+  agreedAt
+  sellerConfirmedAt
+  buyerConfirmedAt
+  updatedAt
+  reviews {
+    ...ReviewFields
+  }
+}
+
+fragment TransactionPage on PaginatedTransactions {
+  total
+  page
+  limit
+  items {
+    ...TransactionSummary
+  }
+}
+
+fragment ReviewPage on PaginatedReviews {
+  total
+  page
+  limit
+  items {
+    ...ReviewFields
+  }
+}
+
+# --- Moderación ---
+
+# Estado de la verificación de identidad de una cuenta.
+fragment UserVerification on User {
+  ...UserBasic
+  email
+  verificationStatus
+  verificationRequestedAt
+  verificationRejectionReason
 }

@@ -54,11 +54,34 @@ Permisos previstos en el plan. Marcar como implementado en cada commit.
 
 | Operación | Invitado | USER | MODERATOR | ADMIN | Estado |
 | --- | :-: | :-: | :-: | :-: | --- |
-| `myTransactions`, `createTransaction` | No | Sí | Sí | Sí | Pendiente |
-| `transaction` | No | Solo participantes | Solo participantes | Sí | Pendiente |
-| `updateTransactionStatus`, `confirmMeetingPoint` | No | Según la regla del servicio | Según la regla del servicio | Según la regla del servicio | Pendiente |
-| `adminTransactions` | No | No | No | Sí | Pendiente |
-| `reviews`, `review`, `createReview` | No | Sí | Sí | Sí | Pendiente |
-| `updateReview`, `deleteReview` | No | Solo autor | Solo autor | Sí | Pendiente |
-| `requestVerification` | No | Sí | Sí | Sí | Pendiente |
-| `pendingVerifications`, `resolveVerification` | No | No | Sí | Sí | Pendiente |
+| `myTransactions` | No | Sí (las propias) | Sí (las propias) | Sí (las propias) | Implementado (C2) |
+| `transaction` | No | Solo participantes | Solo participantes | Sí | Implementado (C2) |
+| `adminTransactions` | No | No | No | Sí | Implementado (C2) |
+| `createTransaction` | No | Sí, salvo su propio producto | Sí, salvo su propio producto | Sí, salvo su propio producto | Implementado (C3) |
+| `updateTransactionStatus` | No | Solo participantes | Solo participantes | Sí | Implementado (C3) |
+| `confirmMeetingPoint` | No | Solo participantes | Solo participantes | Solo participantes | Implementado (C3) |
+| `Product.transactions` | No | Solo dueño (otros: `[]`) | Solo dueño (otros: `[]`) | Sí | Implementado (C4) |
+| `Transaction.product`, `buyer`, `seller`, `reviews` | No | Quien ve la transacción | Quien ve la transacción | Sí | Implementado (C4, C7) |
+| `reviews`, `review` | No | Sí | Sí | Sí | Implementado (C6) |
+| `createReview` | No | Solo participantes de una transacción completada | Ídem | Ídem | Implementado (C6) |
+| `updateReview`, `deleteReview` | No | Solo autor | Solo autor | Sí | Implementado (C6) |
+| `Review.transaction` | No | Solo participantes (otros: `null`) | Solo participantes (otros: `null`) | Sí | Implementado (C7) |
+| `Review.reviewer`, `Review.reviewed`, `User.reviewsReceived` | No | Sí | Sí | Sí | Implementado (C7) |
+| `requestVerification` | No | Sí | Sí | Sí | Implementado (C8) |
+| `pendingVerifications`, `resolveVerification` | No | No | Sí | Sí | Implementado (C8) |
+
+### Reglas de negocio que no dependen solo del rol
+
+- **Transacciones:** nadie compra su propio producto (`FORBIDDEN`), y un producto
+  reservado o vendido no se puede comprar (`CONFLICT`). Las transiciones válidas son
+  `PENDING → CANCELLED`, `AGREED_POINT → COMPLETED` y `AGREED_POINT → CANCELLED`; a
+  `AGREED_POINT` solo se llega con `confirmMeetingPoint`. Cualquier otra responde
+  `BAD_USER_INPUT`. Completar deja el producto `SOLD`; cancelar lo devuelve a
+  `AVAILABLE`.
+- **Punto de encuentro:** lo confirma el comprador o el vendedor (ni siquiera el ADMIN,
+  porque es un acuerdo entre ellos), con una fecha futura.
+- **Reseñas:** solo sobre transacciones `COMPLETED`, una por participante y transacción
+  (`CONFLICT` si se repite). Cada cambio recalcula `ratingAverage` y `reviewsCount` del
+  usuario reseñado.
+- **Verificación:** nadie resuelve su propia solicitud (`FORBIDDEN`), y al rechazar el
+  motivo es obligatorio (`BAD_USER_INPUT`).

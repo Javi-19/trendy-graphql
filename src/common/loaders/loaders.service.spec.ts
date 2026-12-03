@@ -14,7 +14,7 @@ const makeQb = (rows: object[]) => {
 };
 
 describe('LoadersService', () => {
-  const repo = { findBy: jest.fn() };
+  const repo = { findBy: jest.fn(), find: jest.fn() };
   const dataSource = {
     getRepository: jest.fn(() => repo),
     createQueryBuilder: jest.fn(),
@@ -70,6 +70,63 @@ describe('LoadersService', () => {
 
     expect(result).toEqual([true, false, true]);
     expect(dataSource.createQueryBuilder).toHaveBeenCalledTimes(1);
+  });
+
+  it('productById y transactionById devuelven null para los ids que no existen', async () => {
+    repo.findBy.mockResolvedValueOnce([{ id: 'p2' }]);
+    repo.findBy.mockResolvedValueOnce([{ id: 't1' }]);
+    const { productById, transactionById } = service.create();
+
+    const products = await Promise.all([
+      productById.load('p1'),
+      productById.load('p2'),
+    ]);
+    const transactions = await Promise.all([
+      transactionById.load('t1'),
+      transactionById.load('t2'),
+    ]);
+
+    expect(products).toEqual([null, { id: 'p2' }]);
+    expect(transactions).toEqual([{ id: 't1' }, null]);
+    expect(repo.findBy).toHaveBeenCalledTimes(2);
+  });
+
+  it('transactionsByProductId agrupa por producto con una sola consulta', async () => {
+    repo.find.mockResolvedValue([
+      { id: 't1', productId: 'p1' },
+      { id: 't2', productId: 'p2' },
+      { id: 't3', productId: 'p1' },
+    ]);
+    const { transactionsByProductId } = service.create();
+
+    const result = await Promise.all([
+      transactionsByProductId.load('p1'),
+      transactionsByProductId.load('p2'),
+      transactionsByProductId.load('p3'),
+    ]);
+
+    expect(repo.find).toHaveBeenCalledTimes(1);
+    expect(result.map((list) => list.map((t) => t.id))).toEqual([
+      ['t1', 't3'],
+      ['t2'],
+      [],
+    ]);
+  });
+
+  it('reviewsByTransactionId agrupa por transacción con una sola consulta', async () => {
+    repo.find.mockResolvedValue([
+      { id: 'r1', transactionId: 't1' },
+      { id: 'r2', transactionId: 't1' },
+    ]);
+    const { reviewsByTransactionId } = service.create();
+
+    const result = await Promise.all([
+      reviewsByTransactionId.load('t1'),
+      reviewsByTransactionId.load('t2'),
+    ]);
+
+    expect(repo.find).toHaveBeenCalledTimes(1);
+    expect(result.map((list) => list.length)).toEqual([2, 0]);
   });
 
   it('cada petición recibe loaders nuevos (no comparten caché)', () => {

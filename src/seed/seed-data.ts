@@ -1,5 +1,6 @@
 import { ProductCondition } from '../product/enums/product-condition.enum';
 import { ProductStatus } from '../product/enums/product-status.enum';
+import { TransactionStatus } from '../transaction/enums/transaction-status.enum';
 import { ValidRoles } from '../user/enums/valid-roles.enum';
 import { VerificationStatus } from '../user/enums/verification-status';
 
@@ -259,5 +260,46 @@ export const seedProducts = [
     price: 110000, acceptsBarter: true, category: 'tecnologia', condition: ProductCondition.USED, status: ProductStatus.AVAILABLE,
     location: { lat: 3.4417, lng: -76.5357 }, neighborhoodId: 'alameda', estimatedWeightKg: 0.35,
     createdAt: new Date('2026-11-02T16:00:00-05:00'),
+  },
+] as const;
+
+/**
+ * Transacciones de prueba. La primera es la de Trendy REST: María compró el
+ * set de libros de Ana (producto `bbbbbbbb-…`, ya SOLD). El seed solo las
+ * inserta si no existen, para no deshacer los cambios hechos en la demo.
+ */
+export const seedTransactions = [
+  {
+    id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    productId: seedProducts[1].id,
+    buyerId: seedUsers[5].id,
+    sellerId: seedProducts[1].sellerId,
+    status: TransactionStatus.COMPLETED,
+    message: 'Hola Ana, me interesan los libros. ¿Nos vemos en el parque?',
+    meetingPoint: { lat: 3.4572, lng: -76.5318 },
+    meetingAt: new Date('2026-11-08T10:00:00-05:00'),
+    agreedAt: new Date('2026-11-06T18:00:00-05:00'),
+    sellerConfirmedAt: new Date('2026-11-08T10:30:00-05:00'),
+    buyerConfirmedAt: new Date('2026-11-08T10:30:00-05:00'),
+  },
+] as const;
+
+/** Reseñas de la transacción completada, una de cada participante. */
+export const seedReviews = [
+  {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    transactionId: seedTransactions[0].id,
+    reviewerId: seedTransactions[0].buyerId,
+    targetUserId: seedTransactions[0].sellerId,
+    rating: 5,
+    comment: 'Los libros estaban como en las fotos y Ana fue muy puntual.',
+  },
+  {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+    transactionId: seedTransactions[0].id,
+    reviewerId: seedTransactions[0].sellerId,
+    targetUserId: seedTransactions[0].buyerId,
+    rating: 4,
+    comment: 'Compradora amable; llegó diez minutos tarde.',
   },
 ] as const;

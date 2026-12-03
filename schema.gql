@@ -46,6 +46,15 @@ input ChangePasswordInput {
   newPassword: String!
 }
 
+"""Punto y fecha de encuentro de la transacción."""
+input ConfirmPointInput {
+  """Fecha y hora del encuentro (ISO 8601); debe ser futura."""
+  meetingAt: DateTime!
+
+  """Punto de encuentro (latitud y longitud)."""
+  point: GeoPointInput!
+}
+
 """Datos para publicar un producto."""
 input CreateProductInput {
   """Indica si se acepta trueque; por defecto false."""
@@ -81,6 +90,27 @@ input CreateProductInput {
 
   """Título, de 3 a 80 caracteres."""
   title: String!
+}
+
+"""Datos para reseñar una transacción completada."""
+input CreateReviewInput {
+  """Comentario opcional (máximo 500 caracteres)."""
+  comment: String
+
+  """Calificación entera de 1 a 5."""
+  rating: Int!
+
+  """Transacción completada (UUID)."""
+  transactionId: ID!
+}
+
+"""Datos para iniciar la compra de un producto."""
+input CreateTransactionInput {
+  """Mensaje opcional para el vendedor (máximo 500 caracteres)."""
+  message: String
+
+  """Producto que se quiere comprar (UUID)."""
+  productId: ID!
 }
 
 """Datos para que el superadmin cree una cuenta."""
@@ -153,9 +183,30 @@ type Mutation {
   ): User!
 
   """
+  Un participante confirma el punto y la fecha (futura) de encuentro; la transacción pasa a AGREED_POINT. BAD_USER_INPUT si ya está completada o cancelada, o si la fecha no es futura; FORBIDDEN si no participa.
+  """
+  confirmMeetingPoint(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Punto y fecha acordados."""
+    input: ConfirmPointInput!
+  ): Transaction!
+
+  """
   Publica un producto; el vendedor es el usuario autenticado y queda AVAILABLE.
   """
   createProduct(input: CreateProductInput!): Product!
+
+  """
+  Reseña a la otra persona de una transacción completada y recalcula su promedio. FORBIDDEN si no participó; CONFLICT si la transacción no está completada o ya la reseñó; NOT_FOUND si no existe.
+  """
+  createReview(input: CreateReviewInput!): Review!
+
+  """
+  Inicia la compra de un producto y lo reserva; la transacción queda PENDING. NOT_FOUND si el producto no existe o fue retirado; FORBIDDEN si es propio; CONFLICT si ya está reservado o vendido.
+  """
+  createTransaction(input: CreateTransactionInput!): Transaction!
 
   """
   Crea una cuenta activa con los roles indicados. CONFLICT si el correo ya está registrado. Solo ADMIN.
@@ -166,6 +217,14 @@ type Mutation {
   Retira un producto (borrado lógico). Solo su dueño, un ADMIN o un MODERATOR. CONFLICT si está reservado con una transacción activa; NOT_FOUND si no existe o ya fue retirado.
   """
   deleteProduct(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
+
+  """
+  Elimina una reseña y recalcula el promedio. Solo su autor o un ADMIN (FORBIDDEN para los demás).
+  """
+  deleteReview(
     """Identificador (UUID)."""
     id: ID!
   ): Boolean!
@@ -190,6 +249,22 @@ type Mutation {
   Crea una cuenta USER y devuelve su token. CONFLICT si el correo ya existe.
   """
   register(input: RegisterInput!): AuthPayload!
+
+  """
+  Pide la verificación de mi identidad; mi estado pasa a PENDING. CONFLICT si ya está en revisión o verificada.
+  """
+  requestVerification: User!
+
+  """
+  Aprueba (VERIFIED) o rechaza (REJECTED, con motivo obligatorio) una solicitud. FORBIDDEN si es la propia; CONFLICT si no está pendiente; NOT_FOUND si el usuario no existe. Solo MODERATOR y ADMIN.
+  """
+  resolveVerification(
+    """Decisión."""
+    input: VerificationDecisionInput!
+
+    """Usuario cuya solicitud se resuelve."""
+    userId: ID!
+  ): User!
 
   """
   Activa o desactiva una cuenta. Desactivarla invalida todos sus tokens. FORBIDDEN si el ADMIN se desactiva a sí mismo. Solo ADMIN.
@@ -223,6 +298,28 @@ type Mutation {
     """Cambios a aplicar."""
     input: UpdateProductInput!
   ): Product!
+
+  """
+  Edita la calificación o el comentario y recalcula el promedio. Solo su autor o un ADMIN (FORBIDDEN para los demás).
+  """
+  updateReview(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: UpdateReviewInput!
+  ): Review!
+
+  """
+  Cambia el estado: PENDING → CANCELLED, AGREED_POINT → COMPLETED o CANCELLED. Completar marca el producto como vendido; cancelar lo devuelve al catálogo. BAD_USER_INPUT si la transición no es válida; FORBIDDEN si no participa ni es ADMIN.
+  """
+  updateTransactionStatus(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Nuevo estado."""
+    input: UpdateTransactionStatusInput!
+  ): Transaction!
 
   """
   Edita el nombre, la presentación, la foto o el correo de una cuenta. NOT_FOUND si no existe; CONFLICT si el correo está en uso. Solo ADMIN.
@@ -267,6 +364,36 @@ type PaginatedProducts {
 type PaginatedPublicUsers {
   """Elementos de la página."""
   items: [PublicUser!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Página de reseñas."""
+type PaginatedReviews {
+  """Elementos de la página."""
+  items: [Review!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Página de transacciones."""
+type PaginatedTransactions {
+  """Elementos de la página."""
+  items: [Transaction!]!
 
   """Tamaño de página."""
   limit: Int!
@@ -348,6 +475,11 @@ type Product {
 
   """Título del producto."""
   title: String!
+
+  """
+  Transacciones del producto, de la más reciente a la más antigua. Solo las ve su dueño o un ADMIN; para los demás es una lista vacía.
+  """
+  transactions: [Transaction!]!
 
   """Fecha de la última modificación."""
   updatedAt: DateTime!
@@ -438,11 +570,42 @@ type PublicUser implements UserProfile {
   """Cantidad de reseñas recibidas."""
   reviewsCount: Int!
 
+  """
+  Reseñas que recibió el usuario, de la más reciente a la más antigua, paginadas.
+  """
+  reviewsReceived(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedReviews!
+
   """Estado de verificación."""
   verificationStatus: VerificationStatus!
 }
 
 type Query {
+  """
+  Todas las transacciones, con filtros por estado, producto y participante. Solo ADMIN (superadmin).
+  """
+  adminTransactions(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo las de este producto (UUID)."""
+    productId: ID
+
+    """Solo las transacciones en este estado."""
+    status: TransactionStatus
+
+    """Solo aquellas en las que participa este usuario (UUID)."""
+    userId: ID
+  ): PaginatedTransactions!
+
   """
   Perfil completo de cualquier cuenta, incluso desactivada. NOT_FOUND si no existe. Solo ADMIN y MODERATOR.
   """
@@ -502,6 +665,34 @@ type Query {
   ): PaginatedProducts!
 
   """
+  Transacciones en las que participo, de la más reciente a la más antigua. Filtra por estado y por papel (BUYER o SELLER).
+  """
+  myTransactions(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo en las que compro (BUYER) o vendo (SELLER). Sin valor, ambas."""
+    role: TransactionRole
+
+    """Solo las transacciones en este estado."""
+    status: TransactionStatus
+  ): PaginatedTransactions!
+
+  """
+  Solicitudes de verificación pendientes, de la más antigua a la más reciente. Solo MODERATOR y ADMIN.
+  """
+  pendingVerifications(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedUsers!
+
+  """
   Detalle de un producto publicado; suma una visita. NOT_FOUND si no existe o fue retirado.
   """
   product(
@@ -544,6 +735,40 @@ type Query {
     sort: ProductSort! = RECENT
   ): PaginatedProducts!
 
+  """Una reseña por id. NOT_FOUND si no existe."""
+  review(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Review!
+
+  """
+  Reseñas, de la más reciente a la más antigua. Filtra por usuario reseñado, autor o transacción.
+  """
+  reviews(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo las reseñas que escribió este usuario (UUID)."""
+    reviewerId: ID
+
+    """Solo las reseñas que recibió este usuario (UUID)."""
+    targetUserId: ID
+
+    """Solo las reseñas de esta transacción (UUID)."""
+    transactionId: ID
+  ): PaginatedReviews!
+
+  """
+  Detalle de una transacción. Solo sus participantes o un ADMIN (FORBIDDEN para los demás); NOT_FOUND si no existe.
+  """
+  transaction(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Transaction!
+
   """
   Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.
   """
@@ -581,6 +806,41 @@ input RegisterInput {
   password: String!
 }
 
+"""Reseña que deja un participante al completar una transacción."""
+type Review {
+  """Comentario opcional."""
+  comment: String
+
+  """Fecha de la reseña."""
+  createdAt: DateTime!
+
+  """Identificador único."""
+  id: ID!
+
+  """Calificación de 1 a 5."""
+  rating: Int!
+
+  """Usuario reseñado (datos públicos)."""
+  reviewed: PublicUser!
+
+  """Autor de la reseña (datos públicos)."""
+  reviewer: PublicUser!
+
+  """Autor de la reseña."""
+  reviewerId: ID!
+
+  """Usuario reseñado (la otra persona de la transacción)."""
+  targetUserId: ID!
+
+  """
+  Transacción reseñada. Solo la ven sus participantes o un ADMIN; para los demás es null.
+  """
+  transaction: Transaction
+
+  """Transacción reseñada."""
+  transactionId: ID!
+}
+
 """Rol de un usuario."""
 enum Role {
   """Superadmin: gestiona usuarios y todo el contenido."""
@@ -591,6 +851,87 @@ enum Role {
 
   """Usuario regular."""
   USER
+}
+
+"""Transacción entre un comprador y el vendedor de un producto."""
+type Transaction {
+  """Cuándo se confirmó el punto de encuentro."""
+  agreedAt: DateTime
+
+  """Comprador (datos públicos)."""
+  buyer: PublicUser!
+
+  """Cuándo el comprador confirmó que recibió el producto."""
+  buyerConfirmedAt: DateTime
+
+  """Usuario que compra."""
+  buyerId: ID!
+
+  """Fecha de creación."""
+  createdAt: DateTime!
+
+  """Identificador único."""
+  id: ID!
+
+  """Fecha y hora del encuentro; null mientras no se confirme."""
+  meetingAt: DateTime
+
+  """Punto de encuentro acordado; null mientras no se confirme."""
+  meetingPoint: GeoPoint
+
+  """Mensaje del comprador al crear la transacción."""
+  message: String
+
+  """Producto que se intercambia."""
+  product: Product!
+
+  """Producto que se intercambia."""
+  productId: ID!
+
+  """Participante que confirmó el punto de encuentro actual."""
+  proposedById: ID
+
+  """Reseñas que dejaron los participantes."""
+  reviews: [Review!]!
+
+  """Vendedor (datos públicos)."""
+  seller: PublicUser!
+
+  """Cuándo el vendedor confirmó la entrega."""
+  sellerConfirmedAt: DateTime
+
+  """Usuario que vende (dueño del producto)."""
+  sellerId: ID!
+
+  """Estado actual."""
+  status: TransactionStatus!
+
+  """Fecha de la última actualización."""
+  updatedAt: DateTime!
+}
+
+"""Papel del usuario en la transacción."""
+enum TransactionRole {
+  """Transacciones en las que compro."""
+  BUYER
+
+  """Transacciones en las que vendo."""
+  SELLER
+}
+
+"""Estado de una transacción entre comprador y vendedor."""
+enum TransactionStatus {
+  """Punto y fecha de encuentro confirmados."""
+  AGREED_POINT
+
+  """Cancelada; el producto vuelve a estar disponible."""
+  CANCELLED
+
+  """Intercambio realizado; el producto queda vendido."""
+  COMPLETED
+
+  """Creada por el comprador; falta acordar el punto de encuentro."""
+  PENDING
 }
 
 """Cambios del propio perfil."""
@@ -647,6 +988,23 @@ input UpdateProductInput {
   title: String
 }
 
+"""Cambios a una reseña."""
+input UpdateReviewInput {
+  """Comentario opcional (máximo 500 caracteres)."""
+  comment: String
+
+  """Calificación entera de 1 a 5."""
+  rating: Int
+}
+
+"""
+Nuevo estado. Transiciones permitidas: PENDING → CANCELLED, AGREED_POINT → COMPLETED y AGREED_POINT → CANCELLED. Para pasar a AGREED_POINT se usa confirmMeetingPoint.
+"""
+input UpdateTransactionStatusInput {
+  """Estado de destino."""
+  status: TransactionStatus!
+}
+
 """Perfil completo de una cuenta."""
 type User implements UserProfile {
   """Avatar elegido."""
@@ -690,6 +1048,17 @@ type User implements UserProfile {
   """Cantidad de reseñas recibidas."""
   reviewsCount: Int!
 
+  """
+  Reseñas que recibió el usuario, de la más reciente a la más antigua, paginadas.
+  """
+  reviewsReceived(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedReviews!
+
   """Roles asignados."""
   role: [Role!]!
 
@@ -719,6 +1088,15 @@ interface UserProfile {
 
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!
+}
+
+"""Decisión sobre una solicitud de verificación."""
+input VerificationDecisionInput {
+  """true aprueba la identidad; false la rechaza."""
+  approved: Boolean!
+
+  """Motivo, de hasta 300 caracteres. Obligatorio si approved es false."""
+  reason: String
 }
 
 """Estado de la verificación de identidad de un usuario."""
