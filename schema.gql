@@ -409,6 +409,11 @@ type Product {
   """Título del producto."""
   title: String!
 
+  """
+  Transacciones del producto, de la más reciente a la más antigua. Solo las ve su dueño o un ADMIN; para los demás es una lista vacía.
+  """
+  transactions: [Transaction!]!
+
   """Fecha de la última modificación."""
   updatedAt: DateTime!
 
@@ -703,6 +708,9 @@ type Transaction {
   """Cuándo se confirmó el punto de encuentro."""
   agreedAt: DateTime
 
+  """Comprador (datos públicos)."""
+  buyer: PublicUser!
+
   """Cuándo el comprador confirmó que recibió el producto."""
   buyerConfirmedAt: DateTime
 
@@ -725,10 +733,16 @@ type Transaction {
   message: String
 
   """Producto que se intercambia."""
+  product: Product!
+
+  """Producto que se intercambia."""
   productId: ID!
 
   """Participante que confirmó el punto de encuentro actual."""
   proposedById: ID
+
+  """Vendedor (datos públicos)."""
+  seller: PublicUser!
 
   """Cuándo el vendedor confirmó la entrega."""
   sellerConfirmedAt: DateTime

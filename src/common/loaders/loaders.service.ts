@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import DataLoader from 'dataloader';
-import { DataSource, In } from 'typeorm';
+import { DataSource, EntityTarget, FindOptionsWhere, In } from 'typeorm';
+import { Product } from '../../product/entities/product.entity';
+import { Transaction } from '../../transaction/entities/transaction.entity';
 import { User } from '../../user/entities/user.entity';
 
 /** Par (producto, usuario) por el que se pregunta si hay un favorito. */
@@ -23,6 +25,10 @@ export interface Loaders {
   favoritesCountByProductId: DataLoader<string, number>;
   /** ¿El usuario tiene el producto en favoritos? Alimenta `isFavorite`. */
   isFavoriteByKey: DataLoader<FavoriteKey, boolean, string>;
+  /** Producto por id, en cualquier estado; `null` si no existe. */
+  productById: DataLoader<string, Product | null>;
+  /** Transacciones de un producto, de la más reciente a la más antigua. */
+  transactionsByProductId: DataLoader<string, Transaction[]>;
 }
 
 /**
@@ -51,6 +57,12 @@ export class LoadersService {
         (keys) => this.loadIsFavorite(keys),
         { cacheKeyFn: ({ productId, userId }) => `${userId}:${productId}` },
       ),
+      productById: new DataLoader<string, Product | null>((ids) =>
+        this.loadByIds(Product, ids),
+      ),
+      transactionsByProductId: new DataLoader<string, Transaction[]>((ids) =>
+        this.loadTransactionsByProduct(ids),
+      ),
     };
   }
 
@@ -61,6 +73,34 @@ export class LoadersService {
       .findBy({ id: In([...ids]) });
     const byId = new Map(users.map((user) => [user.id, user]));
     return ids.map((id) => byId.get(id) ?? null);
+  }
+
+  /** Carga entidades por id con una sola consulta `WHERE id IN (...)`. */
+  private async loadByIds<T extends { id: string }>(
+    entity: EntityTarget<T>,
+    ids: readonly string[],
+  ): Promise<(T | null)[]> {
+    const where = { id: In([...ids]) } as FindOptionsWhere<T>;
+    const rows = await this.dataSource.getRepository<T>(entity).findBy(where);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.map((id) => byId.get(id) ?? null);
+  }
+
+  /** Agrupa las transacciones de varios productos; [] si un producto no tiene. */
+  private async loadTransactionsByProduct(
+    productIds: readonly string[],
+  ): Promise<Transaction[][]> {
+    const rows = await this.dataSource.getRepository(Transaction).find({
+      where: { productId: In([...productIds]) },
+      order: { createdAt: 'DESC', id: 'ASC' },
+    });
+    const byProduct = new Map<string, Transaction[]>();
+    for (const row of rows) {
+      const list = byProduct.get(row.productId) ?? [];
+      list.push(row);
+      byProduct.set(row.productId, list);
+    }
+    return productIds.map((id) => byProduct.get(id) ?? []);
   }
 
   private async loadFavoritesCounts(

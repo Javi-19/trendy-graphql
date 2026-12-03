@@ -6,14 +6,20 @@ import {
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
+import { NotFoundException } from '@nestjs/common';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { IdArgs } from '../common/args/id.args';
+import { Loaders } from '../common/loaders/loaders.decorator';
+import type { Loaders as LoadersType } from '../common/loaders/loaders.service';
 import { IPaginated } from '../common/types/paginated.type';
+import { Product } from '../product/entities/product.entity';
 import { fromGeoJson } from '../product/interfaces/geo.interface';
 import { GeoPointType } from '../product/types/geo-point.type';
+import { ProductType } from '../product/types/product.type';
 import { User } from '../user/entities/user.entity';
 import { ValidRoles } from '../user/enums/valid-roles.enum';
+import { PublicUserType } from '../user/types/public-user.type';
 import { AdminTransactionsArgs } from './args/admin-transactions.args';
 import { ConfirmMeetingPointArgs } from './args/confirm-meeting-point.args';
 import { TransactionsArgs } from './args/transactions.args';
@@ -109,5 +115,51 @@ export class TransactionResolver {
     return transaction.meetingPoint
       ? fromGeoJson(transaction.meetingPoint)
       : null;
+  }
+
+  /** Producto de la transacción (aunque ya esté vendido). Va por DataLoader. */
+  @ResolveField(() => ProductType, {
+    description: 'Producto que se intercambia.',
+  })
+  async product(
+    @Parent() transaction: Transaction,
+    @Loaders() loaders: LoadersType,
+  ): Promise<Product> {
+    const product = await loaders.productById.load(transaction.productId);
+    if (!product) {
+      throw new NotFoundException(
+        `Product with id ${transaction.productId} not found`,
+      );
+    }
+    return product;
+  }
+
+  @ResolveField(() => PublicUserType, {
+    description: 'Comprador (datos públicos).',
+  })
+  buyer(
+    @Parent() transaction: Transaction,
+    @Loaders() loaders: LoadersType,
+  ): Promise<User> {
+    return this.loadUser(loaders, transaction.buyerId);
+  }
+
+  @ResolveField(() => PublicUserType, {
+    description: 'Vendedor (datos públicos).',
+  })
+  seller(
+    @Parent() transaction: Transaction,
+    @Loaders() loaders: LoadersType,
+  ): Promise<User> {
+    return this.loadUser(loaders, transaction.sellerId);
+  }
+
+  /** Comprador y vendedor comparten loader: una consulta para toda la lista. */
+  private async loadUser(loaders: LoadersType, id: string): Promise<User> {
+    const user = await loaders.userById.load(id);
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+    return user;
   }
 }

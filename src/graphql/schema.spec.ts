@@ -15,6 +15,7 @@ import {
   PublicUserProductsResolver,
   UserProductsResolver,
 } from '../product/user-products.resolver';
+import { ProductTransactionsResolver } from '../transaction/product-transactions.resolver';
 import { TransactionResolver } from '../transaction/transaction.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
 import { UserResolver } from '../user/user.resolver';
@@ -28,6 +29,7 @@ const RESOLVERS = [
   UserProductsResolver,
   PublicUserProductsResolver,
   TransactionResolver,
+  ProductTransactionsResolver,
 ];
 
 /**
