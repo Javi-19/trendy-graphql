@@ -92,6 +92,18 @@ input CreateProductInput {
   title: String!
 }
 
+"""Datos para reseñar una transacción completada."""
+input CreateReviewInput {
+  """Comentario opcional (máximo 500 caracteres)."""
+  comment: String
+
+  """Calificación entera de 1 a 5."""
+  rating: Int!
+
+  """Transacción completada (UUID)."""
+  transactionId: ID!
+}
+
 """Datos para iniciar la compra de un producto."""
 input CreateTransactionInput {
   """Mensaje opcional para el vendedor (máximo 500 caracteres)."""
@@ -187,6 +199,11 @@ type Mutation {
   createProduct(input: CreateProductInput!): Product!
 
   """
+  Reseña a la otra persona de una transacción completada y recalcula su promedio. FORBIDDEN si no participó; CONFLICT si la transacción no está completada o ya la reseñó; NOT_FOUND si no existe.
+  """
+  createReview(input: CreateReviewInput!): Review!
+
+  """
   Inicia la compra de un producto y lo reserva; la transacción queda PENDING. NOT_FOUND si el producto no existe o fue retirado; FORBIDDEN si es propio; CONFLICT si ya está reservado o vendido.
   """
   createTransaction(input: CreateTransactionInput!): Transaction!
@@ -200,6 +217,14 @@ type Mutation {
   Retira un producto (borrado lógico). Solo su dueño, un ADMIN o un MODERATOR. CONFLICT si está reservado con una transacción activa; NOT_FOUND si no existe o ya fue retirado.
   """
   deleteProduct(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Boolean!
+
+  """
+  Elimina una reseña y recalcula el promedio. Solo su autor o un ADMIN (FORBIDDEN para los demás).
+  """
+  deleteReview(
     """Identificador (UUID)."""
     id: ID!
   ): Boolean!
@@ -259,6 +284,17 @@ type Mutation {
   ): Product!
 
   """
+  Edita la calificación o el comentario y recalcula el promedio. Solo su autor o un ADMIN (FORBIDDEN para los demás).
+  """
+  updateReview(
+    """Identificador (UUID)."""
+    id: ID!
+
+    """Cambios a aplicar."""
+    input: UpdateReviewInput!
+  ): Review!
+
+  """
   Cambia el estado: PENDING → CANCELLED, AGREED_POINT → COMPLETED o CANCELLED. Completar marca el producto como vendido; cancelar lo devuelve al catálogo. BAD_USER_INPUT si la transición no es válida; FORBIDDEN si no participa ni es ADMIN.
   """
   updateTransactionStatus(
@@ -312,6 +348,21 @@ type PaginatedProducts {
 type PaginatedPublicUsers {
   """Elementos de la página."""
   items: [PublicUser!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
+"""Página de reseñas."""
+type PaginatedReviews {
+  """Elementos de la página."""
+  items: [Review!]!
 
   """Tamaño de página."""
   limit: Int!
@@ -646,6 +697,32 @@ type Query {
     sort: ProductSort! = RECENT
   ): PaginatedProducts!
 
+  """Una reseña por id. NOT_FOUND si no existe."""
+  review(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Review!
+
+  """
+  Reseñas, de la más reciente a la más antigua. Filtra por usuario reseñado, autor o transacción.
+  """
+  reviews(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo las reseñas que escribió este usuario (UUID)."""
+    reviewerId: ID
+
+    """Solo las reseñas que recibió este usuario (UUID)."""
+    targetUserId: ID
+
+    """Solo las reseñas de esta transacción (UUID)."""
+    transactionId: ID
+  ): PaginatedReviews!
+
   """
   Detalle de una transacción. Solo sus participantes o un ADMIN (FORBIDDEN para los demás); NOT_FOUND si no existe.
   """
@@ -689,6 +766,30 @@ input RegisterInput {
 
   """Contraseña de 8 a 12 caracteres."""
   password: String!
+}
+
+"""Reseña que deja un participante al completar una transacción."""
+type Review {
+  """Comentario opcional."""
+  comment: String
+
+  """Fecha de la reseña."""
+  createdAt: DateTime!
+
+  """Identificador único."""
+  id: ID!
+
+  """Calificación de 1 a 5."""
+  rating: Int!
+
+  """Autor de la reseña."""
+  reviewerId: ID!
+
+  """Usuario reseñado (la otra persona de la transacción)."""
+  targetUserId: ID!
+
+  """Transacción reseñada."""
+  transactionId: ID!
 }
 
 """Rol de un usuario."""
@@ -833,6 +934,15 @@ input UpdateProductInput {
 
   """Título, de 3 a 80 caracteres."""
   title: String
+}
+
+"""Cambios a una reseña."""
+input UpdateReviewInput {
+  """Comentario opcional (máximo 500 caracteres)."""
+  comment: String
+
+  """Calificación entera de 1 a 5."""
+  rating: Int
 }
 
 """
