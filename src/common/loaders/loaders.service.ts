@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import DataLoader from 'dataloader';
 import { DataSource, EntityTarget, FindOptionsWhere, In } from 'typeorm';
 import { Product } from '../../product/entities/product.entity';
+import { Review } from '../../review/entities/review.entity';
 import { Transaction } from '../../transaction/entities/transaction.entity';
 import { User } from '../../user/entities/user.entity';
 
@@ -29,6 +30,10 @@ export interface Loaders {
   productById: DataLoader<string, Product | null>;
   /** Transacciones de un producto, de la más reciente a la más antigua. */
   transactionsByProductId: DataLoader<string, Transaction[]>;
+  /** Transacción por id; `null` si no existe. */
+  transactionById: DataLoader<string, Transaction | null>;
+  /** Reseñas de una transacción (como máximo una por participante). */
+  reviewsByTransactionId: DataLoader<string, Review[]>;
 }
 
 /**
@@ -63,6 +68,12 @@ export class LoadersService {
       transactionsByProductId: new DataLoader<string, Transaction[]>((ids) =>
         this.loadTransactionsByProduct(ids),
       ),
+      transactionById: new DataLoader<string, Transaction | null>((ids) =>
+        this.loadByIds(Transaction, ids),
+      ),
+      reviewsByTransactionId: new DataLoader<string, Review[]>((ids) =>
+        this.loadReviewsByTransaction(ids),
+      ),
     };
   }
 
@@ -94,13 +105,34 @@ export class LoadersService {
       where: { productId: In([...productIds]) },
       order: { createdAt: 'DESC', id: 'ASC' },
     });
-    const byProduct = new Map<string, Transaction[]>();
+    return this.groupBy(rows, productIds, (row) => row.productId);
+  }
+
+  /** Agrupa las reseñas de varias transacciones; [] si una no tiene. */
+  private async loadReviewsByTransaction(
+    transactionIds: readonly string[],
+  ): Promise<Review[][]> {
+    const rows = await this.dataSource.getRepository(Review).find({
+      where: { transactionId: In([...transactionIds]) },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    return this.groupBy(rows, transactionIds, (row) => row.transactionId);
+  }
+
+  /** Reparte filas por clave, en el orden de `keys`; [] para las claves sin filas. */
+  private groupBy<T>(
+    rows: T[],
+    keys: readonly string[],
+    keyOf: (row: T) => string,
+  ): T[][] {
+    const groups = new Map<string, T[]>();
     for (const row of rows) {
-      const list = byProduct.get(row.productId) ?? [];
+      const key = keyOf(row);
+      const list = groups.get(key) ?? [];
       list.push(row);
-      byProduct.set(row.productId, list);
+      groups.set(key, list);
     }
-    return productIds.map((id) => byProduct.get(id) ?? []);
+    return keys.map((key) => groups.get(key) ?? []);
   }
 
   private async loadFavoritesCounts(

@@ -15,7 +15,12 @@ import {
   PublicUserProductsResolver,
   UserProductsResolver,
 } from '../product/user-products.resolver';
+import { ReviewRelationsResolver } from '../review/review-relations.resolver';
 import { ReviewResolver } from '../review/review.resolver';
+import {
+  PublicUserReviewsResolver,
+  UserReviewsResolver,
+} from '../review/user-reviews.resolver';
 import { ProductTransactionsResolver } from '../transaction/product-transactions.resolver';
 import { TransactionResolver } from '../transaction/transaction.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
@@ -32,6 +37,9 @@ const RESOLVERS = [
   TransactionResolver,
   ProductTransactionsResolver,
   ReviewResolver,
+  ReviewRelationsResolver,
+  UserReviewsResolver,
+  PublicUserReviewsResolver,
 ];
 
 /**

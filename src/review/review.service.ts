@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
+import { PaginationArgs } from '../common/args/pagination.args';
 import { IPaginated } from '../common/types/paginated.type';
 import { Transaction } from '../transaction/entities/transaction.entity';
 import { TransactionStatus } from '../transaction/enums/transaction-status.enum';
@@ -65,6 +66,20 @@ export class ReviewService {
       .take(args.limit)
       .getManyAndCount();
     return { items, total, page: args.page, limit: args.limit };
+  }
+
+  /** Reseñas que recibió un usuario. Alimenta `User.reviewsReceived`. */
+  findReceived(
+    userId: string,
+    pagination: PaginationArgs,
+  ): Promise<IPaginated<Review>> {
+    return this.findAll(
+      Object.assign(new ReviewsArgs(), {
+        page: pagination.page,
+        limit: pagination.limit,
+        targetUserId: userId,
+      }),
+    );
   }
 
   /** Una reseña por id; NOT_FOUND si no existe. */

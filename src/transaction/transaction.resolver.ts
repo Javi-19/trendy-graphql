@@ -17,6 +17,8 @@ import { Product } from '../product/entities/product.entity';
 import { fromGeoJson } from '../product/interfaces/geo.interface';
 import { GeoPointType } from '../product/types/geo-point.type';
 import { ProductType } from '../product/types/product.type';
+import { Review } from '../review/entities/review.entity';
+import { ReviewType } from '../review/types/review.type';
 import { User } from '../user/entities/user.entity';
 import { ValidRoles } from '../user/enums/valid-roles.enum';
 import { PublicUserType } from '../user/types/public-user.type';
@@ -152,6 +154,20 @@ export class TransactionResolver {
     @Loaders() loaders: LoadersType,
   ): Promise<User> {
     return this.loadUser(loaders, transaction.sellerId);
+  }
+
+  /**
+   * Reseñas de la transacción (una por participante, como máximo). Quien ve
+   * la transacción ya pasó el control de acceso de la query raíz.
+   */
+  @ResolveField(() => [ReviewType], {
+    description: 'Reseñas que dejaron los participantes.',
+  })
+  reviews(
+    @Parent() transaction: Transaction,
+    @Loaders() loaders: LoadersType,
+  ): Promise<Review[]> {
+    return loaders.reviewsByTransactionId.load(transaction.id);
   }
 
   /** Comprador y vendedor comparten loader: una consulta para toda la lista. */

@@ -554,6 +554,17 @@ type PublicUser implements UserProfile {
   """Cantidad de reseñas recibidas."""
   reviewsCount: Int!
 
+  """
+  Reseñas que recibió el usuario, de la más reciente a la más antigua, paginadas.
+  """
+  reviewsReceived(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedReviews!
+
   """Estado de verificación."""
   verificationStatus: VerificationStatus!
 }
@@ -782,11 +793,22 @@ type Review {
   """Calificación de 1 a 5."""
   rating: Int!
 
+  """Usuario reseñado (datos públicos)."""
+  reviewed: PublicUser!
+
+  """Autor de la reseña (datos públicos)."""
+  reviewer: PublicUser!
+
   """Autor de la reseña."""
   reviewerId: ID!
 
   """Usuario reseñado (la otra persona de la transacción)."""
   targetUserId: ID!
+
+  """
+  Transacción reseñada. Solo la ven sus participantes o un ADMIN; para los demás es null.
+  """
+  transaction: Transaction
 
   """Transacción reseñada."""
   transactionId: ID!
@@ -841,6 +863,9 @@ type Transaction {
 
   """Participante que confirmó el punto de encuentro actual."""
   proposedById: ID
+
+  """Reseñas que dejaron los participantes."""
+  reviews: [Review!]!
 
   """Vendedor (datos públicos)."""
   seller: PublicUser!
@@ -995,6 +1020,17 @@ type User implements UserProfile {
 
   """Cantidad de reseñas recibidas."""
   reviewsCount: Int!
+
+  """
+  Reseñas que recibió el usuario, de la más reciente a la más antigua, paginadas.
+  """
+  reviewsReceived(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedReviews!
 
   """Roles asignados."""
   role: [Role!]!
