@@ -150,11 +150,24 @@ export async function grantRoles(
     .update({ id: userId }, { role: roles });
 }
 
-/** Borra las cuentas de prueba (y en cascada sus productos y favoritos). */
+/**
+ * Borra las cuentas de prueba (y en cascada sus productos y favoritos).
+ *
+ * Las transacciones tienen `ON DELETE RESTRICT`: primero se borran las reseñas
+ * y las transacciones en las que participan las cuentas de prueba.
+ */
 export async function cleanupTestUsers(
   app: NestExpressApplication,
 ): Promise<void> {
-  await app
-    .get(DataSource)
-    .query(`DELETE FROM "user" WHERE email LIKE 'e2e-%@trendy.test'`);
+  const testUsers = `SELECT id FROM "user" WHERE email LIKE 'e2e-%@trendy.test'`;
+  const dataSource = app.get(DataSource);
+  await dataSource.query(
+    `DELETE FROM "review" WHERE "reviewerId" IN (${testUsers}) OR "targetUserId" IN (${testUsers})`,
+  );
+  await dataSource.query(
+    `DELETE FROM "transaction" WHERE "buyerId" IN (${testUsers}) OR "sellerId" IN (${testUsers})`,
+  );
+  await dataSource.query(
+    `DELETE FROM "user" WHERE email LIKE 'e2e-%@trendy.test'`,
+  );
 }
