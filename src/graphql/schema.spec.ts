@@ -219,4 +219,61 @@ describe('Schema GraphQL', () => {
       expect(type.getInterfaces().map((i) => i.name)).toContain('UserProfile');
     }
   });
+
+  it('expone las operaciones del módulo 2 y de moderación', () => {
+    expect(fieldsOf(schema.getQueryType())).toEqual(
+      expect.arrayContaining([
+        'myTransactions',
+        'transaction',
+        'adminTransactions',
+        'reviews',
+        'review',
+        'pendingVerifications',
+      ]),
+    );
+    expect(fieldsOf(schema.getMutationType())).toEqual(
+      expect.arrayContaining([
+        'createTransaction',
+        'updateTransactionStatus',
+        'confirmMeetingPoint',
+        'createReview',
+        'updateReview',
+        'deleteReview',
+        'requestVerification',
+        'resolveVerification',
+      ]),
+    );
+  });
+
+  it('relaciona productos, transacciones, reseñas y usuarios', () => {
+    const fieldType = (type: string, field: string): string | undefined =>
+      (schema.getType(type) as GraphQLObjectType)
+        .getFields()
+        [field]?.type.toString();
+
+    expect(fieldType('Product', 'transactions')).toBe('[Transaction!]!');
+    expect(fieldType('Transaction', 'product')).toBe('Product!');
+    expect(fieldType('Transaction', 'buyer')).toBe('PublicUser!');
+    expect(fieldType('Transaction', 'seller')).toBe('PublicUser!');
+    expect(fieldType('Transaction', 'reviews')).toBe('[Review!]!');
+    expect(fieldType('Review', 'transaction')).toBe('Transaction');
+    expect(fieldType('Review', 'reviewer')).toBe('PublicUser!');
+    expect(fieldType('Review', 'reviewed')).toBe('PublicUser!');
+    expect(fieldType('User', 'reviewsReceived')).toBe('PaginatedReviews!');
+    expect(fieldType('PublicUser', 'reviewsReceived')).toBe(
+      'PaginatedReviews!',
+    );
+  });
+
+  it('publica TransactionStatus con sus cuatro estados', () => {
+    const values = (schema.getType('TransactionStatus') as GraphQLEnumType)
+      .getValues()
+      .map((v) => v.name);
+    expect(values).toEqual([
+      'PENDING',
+      'AGREED_POINT',
+      'COMPLETED',
+      'CANCELLED',
+    ]);
+  });
 });
