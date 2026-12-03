@@ -10,6 +10,7 @@ import { LoadersService } from './common/loaders/loaders.service';
 import { createContext, graphqlConfig } from './graphql/graphql.config';
 import { HealthController } from './health.controller';
 import { ProductModule } from './product/product.module';
+import { TransactionModule } from './transaction/transaction.module';
 import { UserModule } from './user/user.module';
 
 /** Módulo raíz de la aplicación. */
@@ -33,6 +34,7 @@ import { UserModule } from './user/user.module';
     UserModule,
     AuthModule,
     ProductModule,
+    TransactionModule,
   ],
   controllers: [HealthController],
 })

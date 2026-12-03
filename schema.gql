@@ -593,6 +593,66 @@ enum Role {
   USER
 }
 
+"""Transacción entre un comprador y el vendedor de un producto."""
+type Transaction {
+  """Cuándo se confirmó el punto de encuentro."""
+  agreedAt: DateTime
+
+  """Cuándo el comprador confirmó que recibió el producto."""
+  buyerConfirmedAt: DateTime
+
+  """Usuario que compra."""
+  buyerId: ID!
+
+  """Fecha de creación."""
+  createdAt: DateTime!
+
+  """Identificador único."""
+  id: ID!
+
+  """Fecha y hora del encuentro; null mientras no se confirme."""
+  meetingAt: DateTime
+
+  """Punto de encuentro acordado; null mientras no se confirme."""
+  meetingPoint: GeoPoint
+
+  """Mensaje del comprador al crear la transacción."""
+  message: String
+
+  """Producto que se intercambia."""
+  productId: ID!
+
+  """Participante que confirmó el punto de encuentro actual."""
+  proposedById: ID
+
+  """Cuándo el vendedor confirmó la entrega."""
+  sellerConfirmedAt: DateTime
+
+  """Usuario que vende (dueño del producto)."""
+  sellerId: ID!
+
+  """Estado actual."""
+  status: TransactionStatus!
+
+  """Fecha de la última actualización."""
+  updatedAt: DateTime!
+}
+
+"""Estado de una transacción entre comprador y vendedor."""
+enum TransactionStatus {
+  """Punto y fecha de encuentro confirmados."""
+  AGREED_POINT
+
+  """Cancelada; el producto vuelve a estar disponible."""
+  CANCELLED
+
+  """Intercambio realizado; el producto queda vendido."""
+  COMPLETED
+
+  """Creada por el comprador; falta acordar el punto de encuentro."""
+  PENDING
+}
+
 """Cambios del propio perfil."""
 input UpdateMeInput {
   """Avatar «objeto:#COLOR». null vuelve al automático."""
