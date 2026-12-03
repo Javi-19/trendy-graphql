@@ -278,6 +278,21 @@ type PaginatedPublicUsers {
   total: Int!
 }
 
+"""Página de transacciones."""
+type PaginatedTransactions {
+  """Elementos de la página."""
+  items: [Transaction!]!
+
+  """Tamaño de página."""
+  limit: Int!
+
+  """Página actual, desde 1."""
+  page: Int!
+
+  """Total de resultados."""
+  total: Int!
+}
+
 """Página de usuarios con su perfil completo (administración)."""
 type PaginatedUsers {
   """Elementos de la página."""
@@ -444,6 +459,26 @@ type PublicUser implements UserProfile {
 
 type Query {
   """
+  Todas las transacciones, con filtros por estado, producto y participante. Solo ADMIN (superadmin).
+  """
+  adminTransactions(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo las de este producto (UUID)."""
+    productId: ID
+
+    """Solo las transacciones en este estado."""
+    status: TransactionStatus
+
+    """Solo aquellas en las que participa este usuario (UUID)."""
+    userId: ID
+  ): PaginatedTransactions!
+
+  """
   Perfil completo de cualquier cuenta, incluso desactivada. NOT_FOUND si no existe. Solo ADMIN y MODERATOR.
   """
   adminUser(
@@ -502,6 +537,23 @@ type Query {
   ): PaginatedProducts!
 
   """
+  Transacciones en las que participo, de la más reciente a la más antigua. Filtra por estado y por papel (BUYER o SELLER).
+  """
+  myTransactions(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+
+    """Solo en las que compro (BUYER) o vendo (SELLER). Sin valor, ambas."""
+    role: TransactionRole
+
+    """Solo las transacciones en este estado."""
+    status: TransactionStatus
+  ): PaginatedTransactions!
+
+  """
   Detalle de un producto publicado; suma una visita. NOT_FOUND si no existe o fue retirado.
   """
   product(
@@ -543,6 +595,14 @@ type Query {
     """Orden de los resultados; DISTANCE requiere near."""
     sort: ProductSort! = RECENT
   ): PaginatedProducts!
+
+  """
+  Detalle de una transacción. Solo sus participantes o un ADMIN (FORBIDDEN para los demás); NOT_FOUND si no existe.
+  """
+  transaction(
+    """Identificador (UUID)."""
+    id: ID!
+  ): Transaction!
 
   """
   Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.
@@ -636,6 +696,15 @@ type Transaction {
 
   """Fecha de la última actualización."""
   updatedAt: DateTime!
+}
+
+"""Papel del usuario en la transacción."""
+enum TransactionRole {
+  """Transacciones en las que compro."""
+  BUYER
+
+  """Transacciones en las que vendo."""
+  SELLER
 }
 
 """Estado de una transacción entre comprador y vendedor."""

@@ -3,7 +3,6 @@ import { ApolloDriverConfig } from '@nestjs/apollo';
 import { Request } from 'express';
 import { formatError } from '../common/errors/format-error';
 import type { Loaders } from '../common/loaders/loaders.service';
-import { TransactionType } from '../transaction/types/transaction.type';
 
 /** Contexto disponible en cada operación GraphQL. */
 export interface GraphqlContext {
@@ -47,7 +46,4 @@ export const graphqlConfig: Omit<ApolloDriverConfig, 'driver' | 'context'> = {
   playground: false,
   introspection: true,
   plugins: [sandboxPlugin()],
-  // Temporal (C1): Transaction aparece en el schema antes de tener queries.
-  // Se quita en C2, cuando myTransactions lo devuelve.
-  buildSchemaOptions: { orphanedTypes: [TransactionType] },
 };
