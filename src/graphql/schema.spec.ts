@@ -24,6 +24,7 @@ import {
 import { ProductTransactionsResolver } from '../transaction/product-transactions.resolver';
 import { TransactionResolver } from '../transaction/transaction.resolver';
 import { AdminUserResolver } from '../user/admin-user.resolver';
+import { ModerationResolver } from '../user/moderation.resolver';
 import { UserResolver } from '../user/user.resolver';
 
 /** Resolvers que forman el schema. Agregar aquí cada resolver nuevo. */
@@ -40,6 +41,7 @@ const RESOLVERS = [
   ReviewRelationsResolver,
   UserReviewsResolver,
   PublicUserReviewsResolver,
+  ModerationResolver,
 ];
 
 /**

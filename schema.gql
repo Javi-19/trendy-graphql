@@ -251,6 +251,22 @@ type Mutation {
   register(input: RegisterInput!): AuthPayload!
 
   """
+  Pide la verificación de mi identidad; mi estado pasa a PENDING. CONFLICT si ya está en revisión o verificada.
+  """
+  requestVerification: User!
+
+  """
+  Aprueba (VERIFIED) o rechaza (REJECTED, con motivo obligatorio) una solicitud. FORBIDDEN si es la propia; CONFLICT si no está pendiente; NOT_FOUND si el usuario no existe. Solo MODERATOR y ADMIN.
+  """
+  resolveVerification(
+    """Decisión."""
+    input: VerificationDecisionInput!
+
+    """Usuario cuya solicitud se resuelve."""
+    userId: ID!
+  ): User!
+
+  """
   Activa o desactiva una cuenta. Desactivarla invalida todos sus tokens. FORBIDDEN si el ADMIN se desactiva a sí mismo. Solo ADMIN.
   """
   setUserActive(
@@ -666,6 +682,17 @@ type Query {
   ): PaginatedTransactions!
 
   """
+  Solicitudes de verificación pendientes, de la más antigua a la más reciente. Solo MODERATOR y ADMIN.
+  """
+  pendingVerifications(
+    """Elementos por página (de 1 a 100)."""
+    limit: Int! = 20
+
+    """Página, desde 1."""
+    page: Int! = 1
+  ): PaginatedUsers!
+
+  """
   Detalle de un producto publicado; suma una visita. NOT_FOUND si no existe o fue retirado.
   """
   product(
@@ -1061,6 +1088,15 @@ interface UserProfile {
 
   """Promedio de calificaciones recibidas."""
   ratingAverage: Float!
+}
+
+"""Decisión sobre una solicitud de verificación."""
+input VerificationDecisionInput {
+  """true aprueba la identidad; false la rechaza."""
+  approved: Boolean!
+
+  """Motivo, de hasta 300 caracteres. Obligatorio si approved es false."""
+  reason: String
 }
 
 """Estado de la verificación de identidad de un usuario."""
