@@ -1,0 +1,23 @@
+# Operaciones de autenticación. Los fragments están en fragments.graphql.
+# Cada operación lleva sus variables de ejemplo en el comentario "Variables".
+
+# Variables:
+# { "input": { "email": "nuevo@trendy.local", "fullName": "Nuevo Usuario", "password": "Trendy123" } }
+mutation Register($input: RegisterInput!) {
+  register(input: $input) {
+    ...AuthSession
+  }
+}
+
+# Variables:
+# { "input": { "email": "ana@trendy.local", "password": "Ana12345" } }
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    ...AuthSession
+  }
+}
+
+# Requiere el encabezado Authorization: Bearer <token>.
+mutation Logout {
+  logout
+}

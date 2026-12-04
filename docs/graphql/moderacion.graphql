@@ -1,0 +1,28 @@
+# Operaciones de moderación (verificación de identidad). Todas piden el
+# encabezado Authorization: Bearer <token>. Los fragments están en
+# fragments.graphql.
+
+# Cualquier usuario autenticado. CONFLICT si ya está en revisión o verificado.
+mutation RequestVerification {
+  requestVerification {
+    ...UserVerification
+  }
+}
+
+# Solo MODERATOR y ADMIN. Las más antiguas primero.
+# Variables:
+# { "page": 1, "limit": 20 }
+query PendingVerifications($page: Int! = 1, $limit: Int! = 20) {
+  pendingVerifications(page: $page, limit: $limit) {
+    ...UserAdminPage
+  }
+}
+
+# Solo MODERATOR y ADMIN. Al rechazar (approved: false) el motivo es obligatorio.
+# Variables:
+# { "userId": "44444444-4444-4444-8444-444444444444", "input": { "approved": false, "reason": "La foto del documento está borrosa" } }
+mutation ResolveVerification($userId: ID!, $input: VerificationDecisionInput!) {
+  resolveVerification(userId: $userId, input: $input) {
+    ...UserVerification
+  }
+}

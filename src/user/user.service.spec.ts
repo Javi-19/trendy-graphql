@@ -510,6 +510,111 @@ describe('UserService', () => {
     });
   });
 
+  describe('createByAdmin', () => {
+    const data = {
+      email: '  Mod@Example.com ',
+      password: 'Password1',
+      fullName: ' Nuevo Mod ',
+      roles: [ValidRoles.MODERATOR, ValidRoles.MODERATOR],
+    };
+
+    it('crea la cuenta con los roles, el correo normalizado y la contraseña hasheada', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(
+        makeUser({ email: 'mod@example.com', role: [ValidRoles.MODERATOR] }),
+      );
+
+      // Act
+      const result = await service.createByAdmin(data);
+
+      // Assert
+      const created = userRepository.create.mock.calls[0][0];
+      expect(created).toMatchObject({
+        email: 'mod@example.com',
+        fullName: 'Nuevo Mod',
+        role: [ValidRoles.MODERATOR],
+        isActive: true,
+        verificationStatus: VerificationStatus.UNVERIFIED,
+      });
+      expect(created.password).not.toBe('Password1');
+      await expect(bcrypt.compare('Password1', created.password)).resolves.toBe(
+        true,
+      );
+      expect(result.role).toEqual([ValidRoles.MODERATOR]);
+    });
+
+    it('responde CONFLICT si el correo ya existe', async () => {
+      // Arrange
+      userRepository.exists.mockResolvedValue(true);
+
+      // Act & Assert
+      await expect(service.createByAdmin(data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('responde CONFLICT si la base rechaza el correo duplicado (23505)', async () => {
+      // Arrange
+      userRepository.save.mockRejectedValue({ code: '23505' });
+
+      // Act & Assert
+      await expect(service.createByAdmin(data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+  });
+
+  describe('public queries', () => {
+    it('findAllPublic lista solo cuentas activas y busca solo por nombre', async () => {
+      // Act
+      const result = await service.findAllPublic({
+        page: 1,
+        limit: 20,
+        skip: 0,
+        search: 'ana',
+      });
+
+      // Assert
+      expect(qb.andWhere).toHaveBeenCalledWith('user.isActive = :isActive', {
+        isActive: true,
+      });
+      expect(qb.andWhere).toHaveBeenCalledWith('user.fullName ILIKE :term', {
+        term: '%ana%',
+      });
+      expect(qb.andWhere).not.toHaveBeenCalledWith(
+        '(user.email ILIKE :term OR user.fullName ILIKE :term)',
+        expect.anything(),
+      );
+      expect(result).toMatchObject({ total: 1, page: 1, limit: 20 });
+    });
+
+    it('findPublicProfile devuelve una cuenta activa', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(makeUser());
+
+      // Act
+      const result = await service.findPublicProfile('user-1');
+
+      // Assert
+      expect(userRepository.findOneBy).toHaveBeenCalledWith({
+        id: 'user-1',
+        isActive: true,
+      });
+      expect(result.id).toBe('user-1');
+    });
+
+    it('findPublicProfile responde NOT_FOUND si no existe o está inactiva', async () => {
+      // Arrange
+      userRepository.findOneBy.mockResolvedValue(null);
+
+      // Act & Assert
+      await expect(service.findPublicProfile('x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
   describe('admin queries', () => {
     it('findAll aplica filtros, busqueda escapada y paginacion', async () => {
       // Arrange
@@ -573,6 +678,31 @@ describe('UserService', () => {
       expect(inactive.isActive).toBe(false);
     });
 
+    it('adminUpdate descarta los campos que no se enviaron', async () => {
+      // Act
+      await service.adminUpdate('user-1', {
+        fullName: 'Nuevo Nombre',
+        email: undefined,
+        info: undefined,
+      });
+
+      // Assert
+      expect(userRepository.preload).toHaveBeenCalledWith({
+        id: 'user-1',
+        fullName: 'Nuevo Nombre',
+      });
+    });
+
+    it('adminUpdate responde CONFLICT si el correo ya está en uso', async () => {
+      // Arrange
+      userRepository.save.mockRejectedValue({ code: '23505' });
+
+      // Act & Assert
+      await expect(
+        service.adminUpdate('user-1', { email: 'otro@example.com' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it('adminUpdate devuelve 404 si preload no encuentra el usuario', async () => {
       // Arrange
       userRepository.preload.mockResolvedValue(null);
@@ -594,6 +724,10 @@ describe('UserService', () => {
       await expect(
         service.setActiveStatus(admin, admin.id, false),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.remove(admin, admin.id)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(userRepository.save).not.toHaveBeenCalled();
     });
 
     it('HU-20 · desactivar sube tokenVersion y conserva los datos; reactivar no la cambia', async () => {

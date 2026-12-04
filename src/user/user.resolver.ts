@@ -1,17 +1,43 @@
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { IdArgs } from '../common/args/id.args';
+import { IPaginated } from '../common/types/paginated.type';
+import { UsersArgs } from './args/users.args';
 import { User } from './entities/user.entity';
 import { ChangeEmailInput } from './inputs/change-email.input';
 import { ChangePasswordInput } from './inputs/change-password.input';
 import { UpdateMeInput } from './inputs/update-me.input';
+import { PaginatedPublicUsersType } from './types/paginated-users.type';
+import { PublicUserType } from './types/public-user.type';
 import { UserType } from './types/user.type';
 import { UserService } from './user.service';
 
-/** Operaciones del usuario autenticado sobre su propia cuenta. */
+/**
+ * Operaciones de cualquier usuario autenticado: ver a los demás usuarios y
+ * gestionar su propia cuenta.
+ */
 @Resolver(() => UserType)
 export class UserResolver {
   constructor(private readonly userService: UserService) {}
+
+  @Query(() => PaginatedPublicUsersType, {
+    description:
+      'Lista paginada de usuarios activos con sus datos públicos (sin correo ni roles). Busca solo por nombre.',
+  })
+  @Auth()
+  users(@Args() args: UsersArgs): Promise<IPaginated<User>> {
+    return this.userService.findAllPublic(args);
+  }
+
+  @Query(() => PublicUserType, {
+    description:
+      'Perfil público de un usuario activo. NOT_FOUND si no existe o está desactivado.',
+  })
+  @Auth()
+  user(@Args() { id }: IdArgs): Promise<User> {
+    return this.userService.findPublicProfile(id);
+  }
 
   @Mutation(() => UserType, { description: 'Actualiza el propio perfil.' })
   @Auth()

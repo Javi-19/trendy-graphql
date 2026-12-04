@@ -1,12 +1,16 @@
 import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
 import { VerificationStatus } from '../enums/verification-status';
+import { UserProfileInterface } from './user-profile.interface';
 
 /**
  * Lo que otra persona autenticada puede ver de un usuario. No incluye correo,
  * roles, estado de la cuenta ni datos de autenticación.
  */
-@ObjectType('PublicUser', { description: 'Datos públicos de un usuario.' })
-export class PublicUserType {
+@ObjectType('PublicUser', {
+  description: 'Datos públicos de un usuario.',
+  implements: () => [UserProfileInterface],
+})
+export class PublicUserType implements UserProfileInterface {
   @Field(() => ID, { description: 'Identificador único.' })
   id: string;
 

@@ -23,8 +23,10 @@ import {
   AuthResult,
   ChangeEmailData,
   ChangePasswordData,
+  CreateUserData,
   LoginData,
   PageData,
+  PublicUserFilters,
   RegisterData,
   UpdateProfileData,
   UserFilters,
@@ -298,8 +300,16 @@ export class UserService {
     query: UserFilters,
     sort: UserSort = { by: 'createdAt', direction: 'DESC' },
   ): Promise<IPaginated<User>> {
-    const { page, limit, skip, role, isActive, verificationStatus, search } =
-      query;
+    const {
+      page,
+      limit,
+      skip,
+      role,
+      isActive,
+      verificationStatus,
+      search,
+      searchNameOnly,
+    } = query;
 
     const qb = this.userRepository
       .createQueryBuilder('user')
@@ -313,6 +323,7 @@ export class UserService {
         'user.verificationRequestedAt',
         'user.verificationRejectionReason',
         'user.photoUrl',
+        'user.avatar',
         'user.isActive',
         'user.ratingAverage',
         'user.reviewsCount',
@@ -337,9 +348,12 @@ export class UserService {
     if (search) {
       // Escapa los comodines de LIKE para que se busquen como texto literal.
       const term = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-      qb.andWhere('(user.email ILIKE :term OR user.fullName ILIKE :term)', {
-        term,
-      });
+      qb.andWhere(
+        searchNameOnly
+          ? 'user.fullName ILIKE :term'
+          : '(user.email ILIKE :term OR user.fullName ILIKE :term)',
+        { term },
+      );
     }
 
     if (sort.nulls) {
@@ -353,11 +367,73 @@ export class UserService {
     return { items: users, total, page, limit };
   }
 
+  /**
+   * Lista pública: solo cuentas activas y búsqueda solo por nombre, para que
+   * nadie pueda averiguar el correo de otra persona probando búsquedas.
+   */
+  findAllPublic(query: PublicUserFilters): Promise<IPaginated<User>> {
+    return this.findAll({
+      page: query.page,
+      limit: query.limit,
+      skip: query.skip,
+      search: query.search,
+      isActive: true,
+      searchNameOnly: true,
+    });
+  }
+
+  /** Perfil público de una cuenta activa. NOT_FOUND si no existe o está inactiva. */
+  async findPublicProfile(id: string): Promise<User> {
+    const user = await this.userRepository.findOneBy({ id, isActive: true });
+
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+
+    return user;
+  }
+
+  /**
+   * El superadmin crea una cuenta con los roles que elija. No existía en REST.
+   *
+   * - Correo ya registrado → CONFLICT, sin crear un segundo registro.
+   * - La cuenta queda activa y sin verificar; no se devuelve token: la
+   *   persona inicia sesión con su contraseña.
+   */
+  async createByAdmin(data: CreateUserData): Promise<User> {
+    const email = data.email.toLowerCase().trim();
+
+    if (await this.userRepository.exists({ where: { email } })) {
+      throw new ConflictException('Email is already in use');
+    }
+
+    try {
+      const user = this.userRepository.create({
+        email,
+        fullName: data.fullName.trim(),
+        password: await this.encryptPassword(data.password),
+        role: [...new Set(data.roles)],
+        isActive: true,
+        verificationStatus: VerificationStatus.UNVERIFIED,
+      });
+
+      const saved = await this.userRepository.save(user);
+      return await this.getUserOrFail(saved.id);
+    } catch (error) {
+      // Dos altas simultáneas con el mismo correo: la restricción UNIQUE → 409.
+      this.handleException(error, 'Email is already in use');
+    }
+  }
+
   findOneAdmin(id: string): Promise<User> {
     return this.getUserOrFail(id);
   }
 
-  async adminUpdate(id: string, dto: AdminUpdateData): Promise<User> {
+  async adminUpdate(id: string, data: AdminUpdateData): Promise<User> {
+    // Los campos opcionales ausentes llegan como undefined: se descartan.
+    const dto: AdminUpdateData = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    );
     const userToUpdate = await this.preloadUser(id, dto);
 
     if (!userToUpdate) {
@@ -377,7 +453,9 @@ export class UserService {
     roles: ValidRoles[],
   ): Promise<User> {
     if (admin.id === id && !roles.includes(ValidRoles.ADMIN)) {
-      throw new ForbiddenException('You cannot remove your own admin role');
+      throw new ForbiddenException(
+        'No puedes quitarte tu propio rol de ADMIN; pídele a otro ADMIN que lo haga',
+      );
     }
 
     const user = await this.getUserOrFail(id);
@@ -396,7 +474,9 @@ export class UserService {
     isActive: boolean,
   ): Promise<User> {
     if (admin.id === id && !isActive) {
-      throw new ForbiddenException('You cannot deactivate your own account');
+      throw new ForbiddenException(
+        'No puedes desactivar ni eliminar tu propia cuenta',
+      );
     }
 
     const user = await this.getUserOrFail(id);

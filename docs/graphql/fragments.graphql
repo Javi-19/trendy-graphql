@@ -1,0 +1,204 @@
+# Fragments compartidos por todas las operaciones de docs/graphql.
+#
+# Convención: cada conjunto de campos se escribe una sola vez, aquí. Las
+# operaciones solo expanden fragments (`...Nombre`). Los archivos de
+# operaciones NO repiten estas definiciones: para pegar una operación en Apollo
+# Sandbox, copia también los fragments que usa (la jerarquía está abajo). Las
+# pruebas E2E lo hacen solas con loadOperation.
+#
+# Jerarquía:
+#   UserBasic            -> UserAdmin, UserSelf, UserPublicProfile, ProductCard
+#   UserSelf             -> AuthSession
+#   ProductCard          -> ProductDetail, ProductPage
+#   UserAdmin            -> UserAdminPage
+#   UserPublicProfile    -> UserPublicPage
+#   UserBasic            -> UserVerification, ReviewFields
+#   ProductCard          -> TransactionSummary
+#   TransactionSummary   -> TransactionDetail, TransactionPage
+#   ReviewFields         -> TransactionDetail, ReviewPage
+
+# Datos básicos de cualquier usuario. `UserProfile` es una interfaz que
+# implementan `User` y `PublicUser`, por eso este fragment se puede expandir en
+# ambos (un fragment `on PublicUser` no funcionaría sobre `User`).
+fragment UserBasic on UserProfile {
+  id
+  fullName
+  avatar
+  ratingAverage
+}
+
+# Vista de administración: lo que ven ADMIN y MODERATOR de una cuenta.
+fragment UserAdmin on User {
+  ...UserBasic
+  email
+  role
+  isActive
+  verificationStatus
+}
+
+# Mi propia cuenta (me, updateMe, changeEmail...).
+fragment UserSelf on User {
+  ...UserBasic
+  email
+  info
+  photoUrl
+  verificationStatus
+  createdAt
+}
+
+# Perfil que cualquier usuario autenticado puede ver de otro.
+fragment UserPublicProfile on PublicUser {
+  ...UserBasic
+  info
+  photoUrl
+  verificationStatus
+  reviewsCount
+  createdAt
+}
+
+# Respuesta de register y login.
+fragment AuthSession on AuthPayload {
+  token
+  user {
+    ...UserSelf
+  }
+}
+
+# Tarjeta de producto para listas y catálogo.
+fragment ProductCard on Product {
+  id
+  title
+  price
+  photoUrl
+  condition
+  seller {
+    ...UserBasic
+  }
+}
+
+# Detalle completo de un producto.
+fragment ProductDetail on Product {
+  ...ProductCard
+  description
+  category
+  status
+  neighborhoodId
+  location {
+    lat
+    lng
+  }
+  acceptsBarter
+  estimatedWeightKg
+  viewsCount
+  favoritesCount
+  isFavorite
+  createdAt
+}
+
+# Páginas: el mismo encabezado de paginación con distintos elementos.
+fragment ProductPage on PaginatedProducts {
+  total
+  page
+  limit
+  items {
+    ...ProductCard
+  }
+}
+
+fragment UserAdminPage on PaginatedUsers {
+  total
+  page
+  limit
+  items {
+    ...UserAdmin
+  }
+}
+
+fragment UserPublicPage on PaginatedPublicUsers {
+  total
+  page
+  limit
+  items {
+    ...UserPublicProfile
+  }
+}
+
+# --- Módulo 2: transacciones y reseñas ---
+
+# Reseña con su autor y la persona reseñada.
+fragment ReviewFields on Review {
+  id
+  rating
+  comment
+  createdAt
+  reviewer {
+    ...UserBasic
+  }
+  reviewed {
+    ...UserBasic
+  }
+}
+
+# Resumen de una transacción para listas: estado, producto y participantes.
+fragment TransactionSummary on Transaction {
+  id
+  status
+  meetingAt
+  createdAt
+  product {
+    ...ProductCard
+  }
+  buyer {
+    ...UserBasic
+  }
+  seller {
+    ...UserBasic
+  }
+}
+
+# Detalle completo: encuentro, confirmaciones y reseñas.
+fragment TransactionDetail on Transaction {
+  ...TransactionSummary
+  message
+  meetingPoint {
+    lat
+    lng
+  }
+  proposedById
+  agreedAt
+  sellerConfirmedAt
+  buyerConfirmedAt
+  updatedAt
+  reviews {
+    ...ReviewFields
+  }
+}
+
+fragment TransactionPage on PaginatedTransactions {
+  total
+  page
+  limit
+  items {
+    ...TransactionSummary
+  }
+}
+
+fragment ReviewPage on PaginatedReviews {
+  total
+  page
+  limit
+  items {
+    ...ReviewFields
+  }
+}
+
+# --- Moderación ---
+
+# Estado de la verificación de identidad de una cuenta.
+fragment UserVerification on User {
+  ...UserBasic
+  email
+  verificationStatus
+  verificationRequestedAt
+  verificationRejectionReason
+}

@@ -1,0 +1,100 @@
+# Operaciones de transacciones (módulo 2). Todas piden el encabezado
+# Authorization: Bearer <token>. Los fragments están en fragments.graphql.
+#
+# Ciclo de vida: CreateTransaction (PENDING) -> ConfirmMeetingPoint
+# (AGREED_POINT) -> UpdateTransactionStatus COMPLETED. PENDING y AGREED_POINT
+# también pueden pasar a CANCELLED, lo que devuelve el producto al catálogo.
+
+# --- Consultas ---
+
+# Mis transacciones. role: BUYER (compro) o SELLER (vendo); sin role, ambas.
+# Variables:
+# { "page": 1, "limit": 20, "status": "PENDING", "role": "BUYER" }
+query MyTransactions(
+  $page: Int! = 1
+  $limit: Int! = 20
+  $status: TransactionStatus
+  $role: TransactionRole
+) {
+  myTransactions(page: $page, limit: $limit, status: $status, role: $role) {
+    ...TransactionPage
+  }
+}
+
+# Solo sus participantes o un ADMIN (FORBIDDEN para los demás).
+# Variables:
+# { "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }
+query Transaction($id: ID!) {
+  transaction(id: $id) {
+    ...TransactionDetail
+  }
+}
+
+# Solo ADMIN (superadmin).
+# Variables:
+# { "page": 1, "limit": 20, "status": "COMPLETED", "productId": null, "userId": "66666666-6666-4666-8666-666666666666" }
+query AdminTransactions(
+  $page: Int! = 1
+  $limit: Int! = 20
+  $status: TransactionStatus
+  $productId: ID
+  $userId: ID
+) {
+  adminTransactions(
+    page: $page
+    limit: $limit
+    status: $status
+    productId: $productId
+    userId: $userId
+  ) {
+    ...TransactionPage
+  }
+}
+
+# Relación módulo 1 -> módulo 2 en una sola petición: un producto con sus
+# transacciones, el comprador de cada una y sus reseñas. Las transacciones solo
+# las ve el dueño del producto o un ADMIN; para los demás llega [].
+# Variables:
+# { "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }
+query ProductWithTransactions($id: ID!) {
+  product(id: $id) {
+    ...ProductDetail
+    transactions {
+      ...TransactionDetail
+    }
+  }
+}
+
+# --- Ciclo de vida ---
+
+# El producto pasa a RESERVED. FORBIDDEN si es propio; CONFLICT si ya está
+# reservado o vendido.
+# Variables:
+# { "input": { "productId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "message": "Hola, ¿sigue disponible?" } }
+mutation CreateTransaction($input: CreateTransactionInput!) {
+  createTransaction(input: $input) {
+    ...TransactionDetail
+  }
+}
+
+# Lo hace el comprador o el vendedor. meetingAt debe ser una fecha futura.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000", "input": { "point": { "lat": 3.4516, "lng": -76.532 }, "meetingAt": "2027-01-15T15:00:00-05:00" } }
+mutation ConfirmMeetingPoint($id: ID!, $input: ConfirmPointInput!) {
+  confirmMeetingPoint(id: $id, input: $input) {
+    ...TransactionDetail
+  }
+}
+
+# Transiciones: PENDING -> CANCELLED, AGREED_POINT -> COMPLETED o CANCELLED.
+# Una transición inválida responde BAD_USER_INPUT.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000", "input": { "status": "COMPLETED" } }
+mutation UpdateTransactionStatus(
+  $id: ID!
+  $input: UpdateTransactionStatusInput!
+) {
+  updateTransactionStatus(id: $id, input: $input) {
+    ...TransactionDetail
+  }
+}

@@ -1,0 +1,110 @@
+# Operaciones de productos y favoritos. Todas piden el encabezado
+# Authorization: Bearer <token>. Los fragments están en fragments.graphql.
+
+# --- Catálogo ---
+
+# Variables:
+# { "page": 1, "limit": 20, "search": "bici", "category": "Deportes", "condition": "USED", "minPrice": 0, "maxPrice": 500000, "sort": "PRICE_ASC" }
+query Products(
+  $page: Int! = 1
+  $limit: Int! = 20
+  $search: String
+  $neighborhoodId: String
+  $category: String
+  $condition: ProductCondition
+  $minPrice: Int
+  $maxPrice: Int
+  $near: NearInput
+  $sort: ProductSort! = RECENT
+) {
+  products(
+    page: $page
+    limit: $limit
+    search: $search
+    neighborhoodId: $neighborhoodId
+    category: $category
+    condition: $condition
+    minPrice: $minPrice
+    maxPrice: $maxPrice
+    near: $near
+    sort: $sort
+  ) {
+    ...ProductPage
+  }
+}
+
+# Productos cerca de un punto, del más cercano al más lejano.
+# Variables:
+# { "near": { "lat": 3.4516, "lng": -76.532, "radius": 3 }, "sort": "DISTANCE" }
+query ProductsNear($near: NearInput!, $sort: ProductSort! = DISTANCE) {
+  products(near: $near, sort: $sort) {
+    total
+    items {
+      ...ProductCard
+      distanceKm
+    }
+  }
+}
+
+# Suma una visita al producto.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000" }
+query Product($id: ID!) {
+  product(id: $id) {
+    ...ProductDetail
+  }
+}
+
+# Mis publicaciones en cualquier estado.
+# Variables:
+# { "page": 1, "limit": 20 }
+query MyProducts($page: Int! = 1, $limit: Int! = 20) {
+  myProducts(page: $page, limit: $limit) {
+    ...ProductPage
+  }
+}
+
+# --- Publicar, editar y retirar ---
+
+# Variables:
+# { "input": { "title": "Bicicleta de ruta", "description": "Poco uso, con casco", "price": 350000, "category": "Deportes", "condition": "USED", "location": { "lat": 3.4516, "lng": -76.532 }, "neighborhoodId": "ciudad-jardin", "acceptsBarter": true } }
+mutation CreateProduct($input: CreateProductInput!) {
+  createProduct(input: $input) {
+    ...ProductDetail
+  }
+}
+
+# Solo dueño, ADMIN o MODERATOR. Solo se envían los campos que cambian.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000", "input": { "price": 300000, "description": "Rebajada" } }
+mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {
+  updateProduct(id: $id, input: $input) {
+    ...ProductDetail
+  }
+}
+
+# Solo dueño, ADMIN o MODERATOR. Borrado lógico.
+# Variables:
+# { "id": "00000000-0000-4000-8000-000000000000" }
+mutation DeleteProduct($id: ID!) {
+  deleteProduct(id: $id)
+}
+
+# --- Favoritos ---
+
+# Marca o desmarca; la respuesta trae isFavorite actualizado.
+# Variables:
+# { "productId": "00000000-0000-4000-8000-000000000000" }
+mutation ToggleFavorite($productId: ID!) {
+  toggleFavorite(productId: $productId) {
+    ...ProductDetail
+  }
+}
+
+# Variables:
+# { "page": 1, "limit": 20 }
+query MyFavorites($page: Int! = 1, $limit: Int! = 20) {
+  myFavorites(page: $page, limit: $limit) {
+    ...ProductPage
+  }
+}

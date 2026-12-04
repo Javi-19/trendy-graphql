@@ -12,6 +12,11 @@ export interface RegisterData {
   fullName: string;
 }
 
+/** Cuenta creada por el superadmin, con sus roles. */
+export interface CreateUserData extends RegisterData {
+  roles: ValidRoles[];
+}
+
 export interface LoginData {
   email: string;
   password: string;
@@ -49,6 +54,13 @@ export interface UserFilters extends PageData {
   role?: ValidRoles;
   isActive?: boolean;
   verificationStatus?: VerificationStatus;
+  search?: string;
+  /** Busca solo en el nombre; por defecto busca en el nombre y el correo. */
+  searchNameOnly?: boolean;
+}
+
+/** Filtros de la lista pública de usuarios. */
+export interface PublicUserFilters extends PageData {
   search?: string;
 }
 

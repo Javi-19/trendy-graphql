@@ -1,0 +1,3333 @@
+{
+  "info": {
+    "name": "Trendy GraphQL",
+    "description": "Colección para revisar todas las funcionalidades de la API GraphQL de Trendy.\n\n1. Ajusta la variable `baseUrl` (por defecto http://localhost:3000; en Render, la URL del servicio).\n2. Carga el seed (`npm run seed`).\n3. Ejecuta la colección completa en orden (Run collection). Los logins guardan los tokens y cada request guarda los ids que necesitan los siguientes.\n\nCada request es de tipo GraphQL, usa las operaciones y fragments de docs/graphql e incluye pruebas: las que terminan en «→ CÓDIGO» verifican el error esperado (`extensions.code`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 · Autenticación",
+      "item": [
+        {
+          "name": "Login ADMIN (superadmin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('adminToken', result.login.token);",
+                  "pm.collectionVariables.set('token', result.login.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"admin@trendy.local\",\n    \"password\": \"Admin1234\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Login` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Login MODERATOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('moderatorToken', result.login.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"moderador@trendy.local\",\n    \"password\": \"Mod12345\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Login` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Login vendedor (Camilo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('sellerToken', result.login.token);",
+                  "pm.collectionVariables.set('sellerId', result.login.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"camilo.vendedor@trendy.local\",\n    \"password\": \"Camilo2026\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Login` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Login comprador (María)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('buyerToken', result.login.token);",
+                  "pm.collectionVariables.set('buyerId', result.login.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"maria.compradora@trendy.local\",\n    \"password\": \"Maria2026\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Login` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Register usuario nuevo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('newEmail', 'postman-' + Date.now() + '@trendy.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('newUserToken', result.register.token);",
+                  "pm.collectionVariables.set('newUserId', result.register.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Register($input: RegisterInput!) {\n  register(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{newEmail}}\",\n    \"fullName\": \"Usuario Postman\",\n    \"password\": \"Trendy123\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Register` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Login con contraseña errónea → UNAUTHENTICATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error UNAUTHENTICATED', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"admin@trendy.local\",\n    \"password\": \"Incorrecta1\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Login` de docs/graphql/auth.graphql. Caso de error esperado: `UNAUTHENTICATED`."
+          }
+        },
+        {
+          "name": "Register correo repetido → CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error CONFLICT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Register($input: RegisterInput!) {\n  register(input: $input) {\n    ...AuthSession\n  }\n}\n\nfragment AuthSession on AuthPayload {\n  token\n  user {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{newEmail}}\",\n    \"fullName\": \"Repetido\",\n    \"password\": \"Trendy123\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Register` de docs/graphql/auth.graphql. Caso de error esperado: `CONFLICT`."
+          }
+        },
+        {
+          "name": "Me (usuario nuevo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Me` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "Me sin token → UNAUTHENTICATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error UNAUTHENTICATED', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Me` de docs/graphql/usuarios.graphql. Caso de error esperado: `UNAUTHENTICATED`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 · Usuarios y superadmin",
+      "item": [
+        {
+          "name": "Users (lista pública)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Users($page: Int! = 1, $limit: Int! = 20, $search: String) {\n  users(page: $page, limit: $limit, search: $search) {\n    ...UserPublicPage\n  }\n}\n\nfragment UserPublicPage on PaginatedPublicUsers {\n  total\n  page\n  limit\n  items {\n    ...UserPublicProfile\n  }\n}\n\nfragment UserPublicProfile on PublicUser {\n  ...UserBasic\n  info\n  photoUrl\n  verificationStatus\n  reviewsCount\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"page\": 1,\n  \"limit\": 5,\n  \"search\": \"a\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Users` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "User (perfil público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query User($id: ID!) {\n  user(id: $id) {\n    ...UserPublicProfile\n  }\n}\n\nfragment UserPublicProfile on PublicUser {\n  ...UserBasic\n  info\n  photoUrl\n  verificationStatus\n  reviewsCount\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{sellerId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `User` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "UserProducts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UserProducts($id: ID!, $page: Int! = 1, $limit: Int! = 20) {\n  user(id: $id) {\n    ...UserBasic\n    products(page: $page, limit: $limit) {\n      ...ProductPage\n    }\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ProductPage on PaginatedProducts {\n  total\n  page\n  limit\n  items {\n    ...ProductCard\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{sellerId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UserProducts` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "UpdateMe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMe($input: UpdateMeInput!) {\n  updateMe(input: $input) {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"info\": \"Creado desde Postman\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateMe` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "AdminUsers (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query AdminUsers($page: Int! = 1, $limit: Int! = 20, $role: Role, $isActive: Boolean, $verificationStatus: VerificationStatus, $search: String) {\n  adminUsers(\n    page: $page\n    limit: $limit\n    role: $role\n    isActive: $isActive\n    verificationStatus: $verificationStatus\n    search: $search\n  ) {\n    ...UserAdminPage\n  }\n}\n\nfragment UserAdminPage on PaginatedUsers {\n  total\n  page\n  limit\n  items {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"page\": 1,\n  \"limit\": 5\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `AdminUsers` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "AdminUsers como USER → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query AdminUsers($page: Int! = 1, $limit: Int! = 20, $role: Role, $isActive: Boolean, $verificationStatus: VerificationStatus, $search: String) {\n  adminUsers(\n    page: $page\n    limit: $limit\n    role: $role\n    isActive: $isActive\n    verificationStatus: $verificationStatus\n    search: $search\n  ) {\n    ...UserAdminPage\n  }\n}\n\nfragment UserAdminPage on PaginatedUsers {\n  total\n  page\n  limit\n  items {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `AdminUsers` de docs/graphql/usuarios.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "CreateUser (ADMIN crea un MODERATOR)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('createdEmail', 'postman-mod-' + Date.now() + '@trendy.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('createdUserId', result.createUser.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateUser($input: CreateUserInput!) {\n  createUser(input: $input) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{createdEmail}}\",\n    \"fullName\": \"Moderadora Postman\",\n    \"password\": \"Mod12345\",\n    \"roles\": [\n      \"USER\",\n      \"MODERATOR\"\n    ]\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateUser` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "CreateUser como USER → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateUser($input: CreateUserInput!) {\n  createUser(input: $input) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"x-{{createdEmail}}\",\n    \"fullName\": \"No Permitido\",\n    \"password\": \"Trendy123\",\n    \"roles\": [\n      \"USER\"\n    ]\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateUser` de docs/graphql/usuarios.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "AdminUser",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query AdminUser($id: ID!) {\n  adminUser(id: $id) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{createdUserId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `AdminUser` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "UpdateUser",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateUser($id: ID!, $input: AdminUpdateUserInput!) {\n  updateUser(id: $id, input: $input) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{createdUserId}}\",\n  \"input\": {\n    \"fullName\": \"Moderadora Editada\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateUser` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "ChangeUserRoles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ChangeUserRoles($id: ID!, $roles: [Role!]!) {\n  changeUserRoles(id: $id, roles: $roles) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{createdUserId}}\",\n  \"roles\": [\n    \"USER\"\n  ]\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ChangeUserRoles` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "SetUserActive (desactivar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation SetUserActive($id: ID!, $isActive: Boolean!) {\n  setUserActive(id: $id, isActive: $isActive) {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{createdUserId}}\",\n  \"isActive\": false\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `SetUserActive` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "DeleteUser",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteUser($id: ID!) {\n  deleteUser(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{createdUserId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `DeleteUser` de docs/graphql/usuarios.graphql."
+          }
+        },
+        {
+          "name": "User con id inexistente → NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error NOT_FOUND', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query User($id: ID!) {\n  user(id: $id) {\n    ...UserPublicProfile\n  }\n}\n\nfragment UserPublicProfile on PublicUser {\n  ...UserBasic\n  info\n  photoUrl\n  verificationStatus\n  reviewsCount\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"00000000-0000-4000-8000-000000000000\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `User` de docs/graphql/usuarios.graphql. Caso de error esperado: `NOT_FOUND`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Productos (módulo 1)",
+      "item": [
+        {
+          "name": "CreateProduct (vendedor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('productId', result.createProduct.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateProduct($input: CreateProductInput!) {\n  createProduct(input: $input) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Lámpara de pie (Postman)\",\n    \"description\": \"Funciona perfecto, bombillo incluido\",\n    \"price\": 90000,\n    \"category\": \"hogar\",\n    \"condition\": \"USED\",\n    \"location\": {\n      \"lat\": 3.4516,\n      \"lng\": -76.532\n    },\n    \"neighborhoodId\": \"el-ingenio\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateProduct` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "CreateProduct precio negativo → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateProduct($input: CreateProductInput!) {\n  createProduct(input: $input) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Precio malo\",\n    \"description\": \"x\",\n    \"price\": -5,\n    \"category\": \"hogar\",\n    \"condition\": \"USED\",\n    \"location\": {\n      \"lat\": 3.45,\n      \"lng\": -76.53\n    },\n    \"neighborhoodId\": \"el-ingenio\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateProduct` de docs/graphql/productos.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "Products (catálogo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Products($page: Int! = 1, $limit: Int! = 20, $search: String, $neighborhoodId: String, $category: String, $condition: ProductCondition, $minPrice: Int, $maxPrice: Int, $near: NearInput, $sort: ProductSort! = RECENT) {\n  products(\n    page: $page\n    limit: $limit\n    search: $search\n    neighborhoodId: $neighborhoodId\n    category: $category\n    condition: $condition\n    minPrice: $minPrice\n    maxPrice: $maxPrice\n    near: $near\n    sort: $sort\n  ) {\n    ...ProductPage\n  }\n}\n\nfragment ProductPage on PaginatedProducts {\n  total\n  page\n  limit\n  items {\n    ...ProductCard\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"page\": 1,\n  \"limit\": 5,\n  \"neighborhoodId\": \"el-ingenio\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Products` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "ProductsNear",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ProductsNear($near: NearInput!, $sort: ProductSort! = DISTANCE) {\n  products(near: $near, sort: $sort) {\n    total\n    items {\n      ...ProductCard\n      distanceKm\n    }\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"near\": {\n    \"lat\": 3.4516,\n    \"lng\": -76.532,\n    \"radius\": 5\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ProductsNear` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "Product (detalle)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Product($id: ID!) {\n  product(id: $id) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{productId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Product` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "MyProducts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyProducts($page: Int! = 1, $limit: Int! = 20) {\n  myProducts(page: $page, limit: $limit) {\n    ...ProductPage\n  }\n}\n\nfragment ProductPage on PaginatedProducts {\n  total\n  page\n  limit\n  items {\n    ...ProductCard\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `MyProducts` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "UpdateProduct (dueño)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n  updateProduct(id: $id, input: $input) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{productId}}\",\n  \"input\": {\n    \"price\": 85000\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateProduct` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "UpdateProduct de otro → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateProduct($id: ID!, $input: UpdateProductInput!) {\n  updateProduct(id: $id, input: $input) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{productId}}\",\n  \"input\": {\n    \"price\": 1\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateProduct` de docs/graphql/productos.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "ToggleFavorite (comprador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ToggleFavorite($productId: ID!) {\n  toggleFavorite(productId: $productId) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"productId\": \"{{productId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ToggleFavorite` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "MyFavorites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyFavorites($page: Int! = 1, $limit: Int! = 20) {\n  myFavorites(page: $page, limit: $limit) {\n    ...ProductPage\n  }\n}\n\nfragment ProductPage on PaginatedProducts {\n  total\n  page\n  limit\n  items {\n    ...ProductCard\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `MyFavorites` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "CreateProduct para retirar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('removableProductId', result.createProduct.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateProduct($input: CreateProductInput!) {\n  createProduct(input: $input) {\n    ...ProductDetail\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"title\": \"Producto a retirar\",\n    \"description\": \"Se retira en la prueba\",\n    \"price\": 1000,\n    \"category\": \"otros\",\n    \"condition\": \"USED\",\n    \"location\": {\n      \"lat\": 3.45,\n      \"lng\": -76.53\n    },\n    \"neighborhoodId\": \"el-ingenio\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateProduct` de docs/graphql/productos.graphql."
+          }
+        },
+        {
+          "name": "DeleteProduct (ADMIN retira cualquiera)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteProduct($id: ID!) {\n  deleteProduct(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{removableProductId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `DeleteProduct` de docs/graphql/productos.graphql."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Transacciones (módulo 2)",
+      "item": [
+        {
+          "name": "CreateTransaction (comprador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('transactionId', result.createTransaction.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTransaction($input: CreateTransactionInput!) {\n  createTransaction(input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"productId\": \"{{productId}}\",\n    \"message\": \"Hola, ¿nos vemos mañana?\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateTransaction` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "CreateTransaction sobre producto propio → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTransaction($input: CreateTransactionInput!) {\n  createTransaction(input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"productId\": \"{{productId}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateTransaction` de docs/graphql/transacciones.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "CreateTransaction producto reservado → CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error CONFLICT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTransaction($input: CreateTransactionInput!) {\n  createTransaction(input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"productId\": \"{{productId}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateTransaction` de docs/graphql/transacciones.graphql. Caso de error esperado: `CONFLICT`."
+          }
+        },
+        {
+          "name": "Transaction vista por un tercero → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Transaction($id: ID!) {\n  transaction(id: $id) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Transaction` de docs/graphql/transacciones.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "ConfirmMeetingPoint con fecha pasada → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmMeetingPoint($id: ID!, $input: ConfirmPointInput!) {\n  confirmMeetingPoint(id: $id, input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\",\n  \"input\": {\n    \"point\": {\n      \"lat\": 3.4516,\n      \"lng\": -76.532\n    },\n    \"meetingAt\": \"2020-01-01T10:00:00Z\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ConfirmMeetingPoint` de docs/graphql/transacciones.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "UpdateTransactionStatus PENDING → COMPLETED → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTransactionStatus($id: ID!, $input: UpdateTransactionStatusInput!) {\n  updateTransactionStatus(id: $id, input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\",\n  \"input\": {\n    \"status\": \"COMPLETED\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateTransactionStatus` de docs/graphql/transacciones.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "ConfirmMeetingPoint (vendedor)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('meetingAt', new Date(Date.now() + 2 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.test('Resultado esperado', () => { pm.expect(result.confirmMeetingPoint.status).to.eql('AGREED_POINT'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ConfirmMeetingPoint($id: ID!, $input: ConfirmPointInput!) {\n  confirmMeetingPoint(id: $id, input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\",\n  \"input\": {\n    \"point\": {\n      \"lat\": 3.4516,\n      \"lng\": -76.532\n    },\n    \"meetingAt\": \"{{meetingAt}}\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ConfirmMeetingPoint` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "UpdateTransactionStatus COMPLETED (comprador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.test('Resultado esperado', () => { pm.expect(result.updateTransactionStatus.status).to.eql('COMPLETED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTransactionStatus($id: ID!, $input: UpdateTransactionStatusInput!) {\n  updateTransactionStatus(id: $id, input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\",\n  \"input\": {\n    \"status\": \"COMPLETED\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateTransactionStatus` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "Completar dos veces → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateTransactionStatus($id: ID!, $input: UpdateTransactionStatusInput!) {\n  updateTransactionStatus(id: $id, input: $input) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\",\n  \"input\": {\n    \"status\": \"COMPLETED\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateTransactionStatus` de docs/graphql/transacciones.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "Transaction (participante)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Transaction($id: ID!) {\n  transaction(id: $id) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{transactionId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Transaction` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "MyTransactions (como comprador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyTransactions($page: Int! = 1, $limit: Int! = 20, $status: TransactionStatus, $role: TransactionRole) {\n  myTransactions(page: $page, limit: $limit, status: $status, role: $role) {\n    ...TransactionPage\n  }\n}\n\nfragment TransactionPage on PaginatedTransactions {\n  total\n  page\n  limit\n  items {\n    ...TransactionSummary\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"role\": \"BUYER\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `MyTransactions` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "AdminTransactions (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query AdminTransactions($page: Int! = 1, $limit: Int! = 20, $status: TransactionStatus, $productId: ID, $userId: ID) {\n  adminTransactions(\n    page: $page\n    limit: $limit\n    status: $status\n    productId: $productId\n    userId: $userId\n  ) {\n    ...TransactionPage\n  }\n}\n\nfragment TransactionPage on PaginatedTransactions {\n  total\n  page\n  limit\n  items {\n    ...TransactionSummary\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"productId\": \"{{productId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `AdminTransactions` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "AdminTransactions como USER → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query AdminTransactions($page: Int! = 1, $limit: Int! = 20, $status: TransactionStatus, $productId: ID, $userId: ID) {\n  adminTransactions(\n    page: $page\n    limit: $limit\n    status: $status\n    productId: $productId\n    userId: $userId\n  ) {\n    ...TransactionPage\n  }\n}\n\nfragment TransactionPage on PaginatedTransactions {\n  total\n  page\n  limit\n  items {\n    ...TransactionSummary\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `AdminTransactions` de docs/graphql/transacciones.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "ProductWithTransactions (dueño: relación módulo 1 → 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.test('Resultado esperado', () => { pm.expect(result.product.transactions.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ProductWithTransactions($id: ID!) {\n  product(id: $id) {\n    ...ProductDetail\n    transactions {\n      ...TransactionDetail\n    }\n  }\n}\n\nfragment ProductDetail on Product {\n  ...ProductCard\n  description\n  category\n  status\n  neighborhoodId\n  location {\n    lat\n    lng\n  }\n  acceptsBarter\n  estimatedWeightKg\n  viewsCount\n  favoritesCount\n  isFavorite\n  createdAt\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{productId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ProductWithTransactions` de docs/graphql/transacciones.graphql."
+          }
+        },
+        {
+          "name": "Transaction inexistente → NOT_FOUND",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error NOT_FOUND', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Transaction($id: ID!) {\n  transaction(id: $id) {\n    ...TransactionDetail\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"00000000-0000-4000-8000-000000000000\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Transaction` de docs/graphql/transacciones.graphql. Caso de error esperado: `NOT_FOUND`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Reseñas",
+      "item": [
+        {
+          "name": "CreateReview rating 6 → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateReview($input: CreateReviewInput!) {\n  createReview(input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"transactionId\": \"{{transactionId}}\",\n    \"rating\": 6\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateReview` de docs/graphql/resenas.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "CreateReview de un tercero → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateReview($input: CreateReviewInput!) {\n  createReview(input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"transactionId\": \"{{transactionId}}\",\n    \"rating\": 5\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateReview` de docs/graphql/resenas.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "CreateReview (comprador reseña al vendedor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.collectionVariables.set('reviewId', result.createReview.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateReview($input: CreateReviewInput!) {\n  createReview(input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"transactionId\": \"{{transactionId}}\",\n    \"rating\": 5,\n    \"comment\": \"Puntual y amable\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateReview` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "CreateReview repetida → CONFLICT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error CONFLICT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateReview($input: CreateReviewInput!) {\n  createReview(input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"input\": {\n    \"transactionId\": \"{{transactionId}}\",\n    \"rating\": 4\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `CreateReview` de docs/graphql/resenas.graphql. Caso de error esperado: `CONFLICT`."
+          }
+        },
+        {
+          "name": "Reviews del vendedor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Reviews($page: Int! = 1, $limit: Int! = 20, $targetUserId: ID, $reviewerId: ID, $transactionId: ID) {\n  reviews(\n    page: $page\n    limit: $limit\n    targetUserId: $targetUserId\n    reviewerId: $reviewerId\n    transactionId: $transactionId\n  ) {\n    ...ReviewPage\n  }\n}\n\nfragment ReviewPage on PaginatedReviews {\n  total\n  page\n  limit\n  items {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"targetUserId\": \"{{sellerId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Reviews` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Review($id: ID!) {\n  review(id: $id) {\n    ...ReviewFields\n    transaction {\n      ...TransactionSummary\n    }\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{reviewId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Review` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "UserReviews (calificación del vendedor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query UserReviews($id: ID!, $page: Int! = 1, $limit: Int! = 10) {\n  user(id: $id) {\n    ...UserPublicProfile\n    reviewsReceived(page: $page, limit: $limit) {\n      ...ReviewPage\n    }\n  }\n}\n\nfragment UserPublicProfile on PublicUser {\n  ...UserBasic\n  info\n  photoUrl\n  verificationStatus\n  reviewsCount\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewPage on PaginatedReviews {\n  total\n  page\n  limit\n  items {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}",
+                "variables": "{\n  \"id\": \"{{sellerId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UserReviews` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "UpdateReview (autor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateReview($id: ID!, $input: UpdateReviewInput!) {\n  updateReview(id: $id, input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{reviewId}}\",\n  \"input\": {\n    \"rating\": 4\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateReview` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "UpdateReview de otro → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateReview($id: ID!, $input: UpdateReviewInput!) {\n  updateReview(id: $id, input: $input) {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"id\": \"{{reviewId}}\",\n  \"input\": {\n    \"rating\": 1\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `UpdateReview` de docs/graphql/resenas.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "MyActivity (todo en una petición)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sellerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MyActivity {\n  me {\n    ...UserSelf\n    reviewsReceived {\n      ...ReviewPage\n    }\n  }\n  myProducts {\n    total\n    items {\n      ...ProductCard\n      transactions {\n        ...TransactionDetail\n      }\n    }\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}\n\nfragment ReviewPage on PaginatedReviews {\n  total\n  page\n  limit\n  items {\n    ...ReviewFields\n  }\n}\n\nfragment ReviewFields on Review {\n  id\n  rating\n  comment\n  createdAt\n  reviewer {\n    ...UserBasic\n  }\n  reviewed {\n    ...UserBasic\n  }\n}\n\nfragment ProductCard on Product {\n  id\n  title\n  price\n  photoUrl\n  condition\n  seller {\n    ...UserBasic\n  }\n}\n\nfragment TransactionDetail on Transaction {\n  ...TransactionSummary\n  message\n  meetingPoint {\n    lat\n    lng\n  }\n  proposedById\n  agreedAt\n  sellerConfirmedAt\n  buyerConfirmedAt\n  updatedAt\n  reviews {\n    ...ReviewFields\n  }\n}\n\nfragment TransactionSummary on Transaction {\n  id\n  status\n  meetingAt\n  createdAt\n  product {\n    ...ProductCard\n  }\n  buyer {\n    ...UserBasic\n  }\n  seller {\n    ...UserBasic\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `MyActivity` de docs/graphql/resenas.graphql."
+          }
+        },
+        {
+          "name": "DeleteReview (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteReview($id: ID!) {\n  deleteReview(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{reviewId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `DeleteReview` de docs/graphql/resenas.graphql."
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Moderación",
+      "item": [
+        {
+          "name": "RequestVerification (usuario nuevo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.test('Resultado esperado', () => { pm.expect(result.requestVerification.verificationStatus).to.eql('PENDING'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RequestVerification {\n  requestVerification {\n    ...UserVerification\n  }\n}\n\nfragment UserVerification on User {\n  ...UserBasic\n  email\n  verificationStatus\n  verificationRequestedAt\n  verificationRejectionReason\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `RequestVerification` de docs/graphql/moderacion.graphql."
+          }
+        },
+        {
+          "name": "PendingVerifications como USER → FORBIDDEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error FORBIDDEN', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query PendingVerifications($page: Int! = 1, $limit: Int! = 20) {\n  pendingVerifications(page: $page, limit: $limit) {\n    ...UserAdminPage\n  }\n}\n\nfragment UserAdminPage on PaginatedUsers {\n  total\n  page\n  limit\n  items {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `PendingVerifications` de docs/graphql/moderacion.graphql. Caso de error esperado: `FORBIDDEN`."
+          }
+        },
+        {
+          "name": "PendingVerifications (MODERATOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{moderatorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query PendingVerifications($page: Int! = 1, $limit: Int! = 20) {\n  pendingVerifications(page: $page, limit: $limit) {\n    ...UserAdminPage\n  }\n}\n\nfragment UserAdminPage on PaginatedUsers {\n  total\n  page\n  limit\n  items {\n    ...UserAdmin\n  }\n}\n\nfragment UserAdmin on User {\n  ...UserBasic\n  email\n  role\n  isActive\n  verificationStatus\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"page\": 1,\n  \"limit\": 50\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `PendingVerifications` de docs/graphql/moderacion.graphql."
+          }
+        },
+        {
+          "name": "ResolveVerification rechazo sin motivo → BAD_USER_INPUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error BAD_USER_INPUT', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('BAD_USER_INPUT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{moderatorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ResolveVerification($userId: ID!, $input: VerificationDecisionInput!) {\n  resolveVerification(userId: $userId, input: $input) {\n    ...UserVerification\n  }\n}\n\nfragment UserVerification on User {\n  ...UserBasic\n  email\n  verificationStatus\n  verificationRequestedAt\n  verificationRejectionReason\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"userId\": \"{{newUserId}}\",\n  \"input\": {\n    \"approved\": false\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ResolveVerification` de docs/graphql/moderacion.graphql. Caso de error esperado: `BAD_USER_INPUT`."
+          }
+        },
+        {
+          "name": "ResolveVerification (aprobar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};",
+                  "pm.test('Resultado esperado', () => { pm.expect(result.resolveVerification.verificationStatus).to.eql('VERIFIED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{moderatorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation ResolveVerification($userId: ID!, $input: VerificationDecisionInput!) {\n  resolveVerification(userId: $userId, input: $input) {\n    ...UserVerification\n  }\n}\n\nfragment UserVerification on User {\n  ...UserBasic\n  email\n  verificationStatus\n  verificationRequestedAt\n  verificationRejectionReason\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{\n  \"userId\": \"{{newUserId}}\",\n  \"input\": {\n    \"approved\": true\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `ResolveVerification` de docs/graphql/moderacion.graphql."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Cierre de sesión",
+      "item": [
+        {
+          "name": "Logout (usuario nuevo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sin errores', () => pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined);",
+                  "const result = json.data || {};"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Logout {\n  logout\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Logout` de docs/graphql/auth.graphql."
+          }
+        },
+        {
+          "name": "Me con el token cerrado → UNAUTHENTICATED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Error UNAUTHENTICATED', () => pm.expect(json.errors && json.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me {\n    ...UserSelf\n  }\n}\n\nfragment UserSelf on User {\n  ...UserBasic\n  email\n  info\n  photoUrl\n  verificationStatus\n  createdAt\n}\n\nfragment UserBasic on UserProfile {\n  id\n  fullName\n  avatar\n  ratingAverage\n}",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "description": "Operación `Me` de docs/graphql/usuarios.graphql. Caso de error esperado: `UNAUTHENTICATED`."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "moderatorToken",
+      "value": ""
+    },
+    {
+      "key": "sellerToken",
+      "value": ""
+    },
+    {
+      "key": "buyerToken",
+      "value": ""
+    },
+    {
+      "key": "newUserToken",
+      "value": ""
+    },
+    {
+      "key": "sellerId",
+      "value": ""
+    },
+    {
+      "key": "buyerId",
+      "value": ""
+    },
+    {
+      "key": "newUserId",
+      "value": ""
+    },
+    {
+      "key": "newEmail",
+      "value": ""
+    },
+    {
+      "key": "createdEmail",
+      "value": ""
+    },
+    {
+      "key": "createdUserId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "removableProductId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "meetingAt",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    }
+  ]
+}
