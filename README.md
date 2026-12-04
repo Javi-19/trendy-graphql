@@ -46,10 +46,11 @@ sus transacciones, los participantes y sus reseñas.
 
 ## URL desplegada
 
-- API: `https://<servicio>.onrender.com/graphql` <!-- TODO: reemplazar por la URL real de Render -->
-- Health check: `https://<servicio>.onrender.com/api/health`
+- API: <https://trendy-graphql-api.onrender.com/graphql>
+- Health check: <https://trendy-graphql-api.onrender.com/api/health>
 
-Render duerme el servicio gratuito: la primera petición tarda unos 50 segundos. Apollo
+Render duerme el servicio gratuito tras 15 minutos sin tráfico; el workflow `keepalive.yml`
+lo mantiene despierto, pero si se durmió, la primera petición tarda unos 50 segundos. Apollo
 Sandbox y la introspección están activos para poder revisar la API.
 
 ## Ejecutar en local
