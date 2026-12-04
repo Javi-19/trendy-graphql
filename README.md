@@ -16,6 +16,8 @@ sus transacciones, los participantes y sus reseñas.
 | Módulo 2 · Transacciones y reseñas | Un comprador inicia la compra de un producto (queda reservado), los participantes acuerdan punto y fecha, la completan (queda vendido) o la cancelan (vuelve al catálogo) y luego se reseñan. |
 | Moderación | Solicitud y revisión de la verificación de identidad. |
 
+El informe del taller está en [`docs/informe-graphql.pdf`](docs/informe-graphql.pdf).
+
 ## Contenido
 
 - [Stack](#stack)
@@ -533,6 +535,7 @@ src/
 test/                pruebas E2E y utilidades (gql, loadOperation)
 docs/graphql/        operaciones y fragments
 docs/roles.md        matriz de roles
+docs/informe-graphql.pdf  informe del taller
 postman/             colección para revisar las funcionalidades
 ```
 
