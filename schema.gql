@@ -1105,4 +1105,4 @@ enum VerificationStatus {
   REJECTED
   UNVERIFIED
   VERIFIED
-}
+}

@@ -512,6 +512,9 @@ npx newman run postman/TrendyGraphQL.postman_collection.json --env-var baseUrl=h
 - **CD**: en un push a `main`, si las pruebas pasan, el CI llama al Deploy Hook de Render
   (secret `RENDER_DEPLOY_HOOK`). `render.yaml` define la base de datos y el servicio; al
   arrancar aplica migraciones y carga el seed.
+- **Keep-alive** (`.github/workflows/keepalive.yml`): cada 5 minutos llama a `/api/health`
+  para que Render no duerma el servicio. La URL se toma de la variable del repositorio
+  `RENDER_HEALTH_URL` (por defecto `https://trendy-graphql-api.onrender.com/api/health`).
 
 ## Estructura de carpetas
 
